@@ -1,0 +1,235 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDb } from '@/lib/db';
+import { validateSession } from '@/lib/auth/session';
+
+// Check authentication
+const sessionToken = Astro.cookies.get('session')?.value;
+if (!sessionToken) {
+  return Astro.redirect('/auth/login?redirect=/dashboard');
+}
+
+const db = getDb(Astro.locals.runtime.env.DB);
+const session = await validateSession(db, sessionToken);
+if (!session) {
+  Astro.cookies.delete('session');
+  return Astro.redirect('/auth/login?redirect=/dashboard');
+}
+
+const user = session.user;
+const firstName = user.name?.split(' ')[0] || 'there';
+
+// Hardcoded products (matching production)
+const featuredProducts = [
+  { id: '1', name: 'Minimalist Watch', slug: 'minimalist-watch', price: 189, compareAtPrice: 249, images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&h=600&fit=crop'] },
+  { id: '2', name: 'Leather Tote Bag', slug: 'leather-tote-bag', price: 295, compareAtPrice: null, images: ['https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&h=600&fit=crop'] },
+  { id: '3', name: 'Wireless Headphones', slug: 'wireless-headphones', price: 349, compareAtPrice: 399, images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&h=600&fit=crop'] },
+  { id: '4', name: 'Ceramic Vase Set', slug: 'ceramic-vase-set', price: 89, compareAtPrice: null, images: ['https://images.unsplash.com/photo-1578500494198-246f612d3b3d?w=600&h=600&fit=crop'] },
+  { id: '5', name: 'Cotton Throw Blanket', slug: 'cotton-throw-blanket', price: 129, compareAtPrice: 159, images: ['https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=600&h=600&fit=crop'] },
+  { id: '6', name: 'Desk Organizer', slug: 'desk-organizer', price: 65, compareAtPrice: null, images: ['https://images.unsplash.com/photo-1544816155-12df9643f363?w=600&h=600&fit=crop'] },
+  { id: '7', name: 'Linen Shirt', slug: 'linen-shirt', price: 98, compareAtPrice: 120, images: ['https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600&h=600&fit=crop'] },
+  { id: '8', name: 'Sunglasses', slug: 'sunglasses', price: 175, compareAtPrice: null, images: ['https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=600&h=600&fit=crop'] },
+];
+
+const latestProducts = [
+  { id: '1', name: 'Minimalist Watch', slug: 'minimalist-watch', price: 189, compareAtPrice: 249, images: ['https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&h=600&fit=crop'] },
+  { id: '2', name: 'Leather Tote Bag', slug: 'leather-tote-bag', price: 295, compareAtPrice: null, images: ['https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=600&h=600&fit=crop'] },
+  { id: '3', name: 'Wireless Headphones', slug: 'wireless-headphones', price: 349, compareAtPrice: 399, images: ['https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&h=600&fit=crop'] },
+  { id: '4', name: 'Ceramic Vase Set', slug: 'ceramic-vase-set', price: 89, compareAtPrice: null, images: ['https://images.unsplash.com/photo-1578500494198-246f612d3b3d?w=600&h=600&fit=crop'] },
+];
+
+const formatPrice = (amount: number) => {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount);
+};
+
+const getDiscount = (price: number, comparePrice: number | null) => {
+  if (!comparePrice || comparePrice <= price) return null;
+  return Math.round(((comparePrice - price) / comparePrice) * 100);
+};
+
+// Categories
+const categories = [
+  { name: 'Summer Edit', desc: 'Curated pieces for the season', image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=600&h=800&fit=crop', href: '/products/category/summer' },
+  { name: 'Electronics', desc: 'Latest tech essentials', image: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600&h=800&fit=crop', href: '/products/category/electronics' },
+  { name: 'Home', desc: 'Elevate your space', image: 'https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=600&h=800&fit=crop', href: '/products/category/home' },
+  { name: 'Accessories', desc: 'Finishing touches', image: 'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=600&h=800&fit=crop', href: '/products/category/accessories' },
+];
+---
+
+<BaseLayout title="Dashboard">
+  <div class="min-h-screen bg-white">
+    <!-- Welcome Section -->
+    <section class="bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900">
+      <div class="container-custom py-16">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-3xl lg:text-4xl font-semibold text-white mb-3">
+              Welcome back, {firstName}!
+            </h1>
+            <p class="text-gray-400 text-lg">
+              Discover what's new and explore our latest collections.
+            </p>
+          </div>
+          <a
+            href="/products"
+            class="hidden md:inline-flex px-8 py-4 bg-gray-800 text-white font-medium rounded-full hover:bg-gray-700 transition-colors border border-gray-700"
+          >
+            Shop All Products
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Shop by Category -->
+    <section class="container-custom py-16 lg:py-20">
+      <div class="flex items-end justify-between mb-10">
+        <div>
+          <p class="text-sm font-medium text-gray-400 uppercase tracking-wider mb-2">Collections</p>
+          <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 font-serif">Shop by Category</h2>
+        </div>
+        <a href="/products" class="hidden sm:flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors">
+          View all categories
+        </a>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-5">
+        {categories.map((cat) => (
+          <a href={cat.href} class="group relative aspect-[3/4] rounded-2xl overflow-hidden">
+            <img src={cat.image} alt={cat.name} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+            <div class="absolute bottom-0 left-0 right-0 p-5">
+              <h3 class="text-xl font-semibold text-white mb-1">{cat.name}</h3>
+              <p class="text-sm text-white/70">{cat.desc}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Featured Products -->
+    <section class="container-custom py-16 lg:py-20 border-t border-gray-100">
+      <div class="flex items-start justify-between mb-10">
+        <div>
+          <p class="text-sm font-medium text-gray-400 uppercase tracking-wider mb-2">Curated</p>
+          <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 font-serif mb-3">Featured Products</h2>
+          <p class="text-gray-500">Hand-picked pieces chosen for their quality and design</p>
+        </div>
+        <a href="/products" class="hidden sm:flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors">
+          View all
+        </a>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {featuredProducts.map((product) => {
+          const discount = getDiscount(product.price, product.compareAtPrice);
+          return (
+            <a href={`/products/${product.slug}`} class="group">
+              <div class="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 mb-4">
+                <img
+                  src={product.images?.[0] || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&h=600&fit=crop'}
+                  alt={product.name}
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                {discount && (
+                  <span class="absolute top-3 left-3 px-2.5 py-1 bg-rose-500 text-white text-xs font-medium rounded-full">
+                    -{discount}%
+                  </span>
+                )}
+                <button class="absolute top-3 right-3 w-9 h-9 bg-white rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-50">
+                  <svg class="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                  </svg>
+                </button>
+                <div class="absolute bottom-0 left-0 right-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button class="w-full py-2.5 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors">
+                    Add to Cart
+                  </button>
+                </div>
+              </div>
+              <h3 class="font-medium text-gray-900 mb-1">{product.name}</h3>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-gray-900">{formatPrice(product.price)}</span>
+                {product.compareAtPrice && product.compareAtPrice > product.price && (
+                  <span class="text-sm text-gray-400 line-through">{formatPrice(product.compareAtPrice)}</span>
+                )}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- Summer Sale Banner -->
+    <section class="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 py-20 lg:py-28">
+      <div class="container-custom text-center">
+        <p class="text-sm font-medium text-gray-400 uppercase tracking-wider mb-6">Limited Time</p>
+        <h2 class="text-5xl lg:text-6xl font-serif text-white mb-2">Summer Sale</h2>
+        <p class="text-4xl lg:text-5xl font-serif italic text-white/80 mb-8">Up to 50% Off</p>
+        <p class="text-gray-400 text-lg mb-10 max-w-lg mx-auto">
+          Discover our seasonal collection with exclusive discounts on selected items.
+        </p>
+        <a
+          href="/products?sale=true"
+          class="inline-flex px-10 py-4 bg-white text-gray-900 font-medium rounded-full hover:bg-gray-100 transition-colors"
+        >
+          Shop the Sale
+        </a>
+      </div>
+    </section>
+
+    <!-- Latest Arrivals -->
+    <section class="container-custom py-16 lg:py-20">
+      <div class="flex items-start justify-between mb-10">
+        <div>
+          <p class="text-sm font-medium text-gray-400 uppercase tracking-wider mb-2 flex items-center gap-2">
+            New In
+            <span class="w-2 h-2 bg-green-500 rounded-full"></span>
+          </p>
+          <h2 class="text-3xl lg:text-4xl font-bold text-gray-900 font-serif mb-3">Latest Arrivals</h2>
+          <p class="text-gray-500">Be the first to discover our newest additions</p>
+        </div>
+        <a href="/products?sort=newest" class="hidden sm:flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors">
+          View all
+        </a>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
+        {latestProducts.map((product) => {
+          const discount = getDiscount(product.price, product.compareAtPrice);
+          return (
+            <a href={`/products/${product.slug}`} class="group">
+              <div class="relative aspect-square rounded-2xl overflow-hidden bg-gray-100 mb-4">
+                <img
+                  src={product.images?.[0] || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=600&h=600&fit=crop'}
+                  alt={product.name}
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <span class="absolute top-3 left-3 px-2.5 py-1 bg-white text-gray-900 text-xs font-medium rounded-full shadow-sm">
+                  New
+                </span>
+                {discount && (
+                  <span class="absolute top-10 left-3 px-2.5 py-1 bg-rose-500 text-white text-xs font-medium rounded-full">
+                    -{discount}%
+                  </span>
+                )}
+                <button class="absolute top-3 right-3 w-9 h-9 bg-white rounded-full flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gray-50">
+                  <svg class="w-5 h-5 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                  </svg>
+                </button>
+              </div>
+              <h3 class="font-medium text-gray-900 mb-1">{product.name}</h3>
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-gray-900">{formatPrice(product.price)}</span>
+                {product.compareAtPrice && product.compareAtPrice > product.price && (
+                  <span class="text-sm text-gray-400 line-through">{formatPrice(product.compareAtPrice)}</span>
+                )}
+              </div>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+
+  </div>
+</BaseLayout>

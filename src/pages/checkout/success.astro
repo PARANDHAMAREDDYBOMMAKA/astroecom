@@ -1,0 +1,143 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getDb } from '@/lib/db';
+import { orders, orderItems } from '@/lib/db/schema';
+import { eq } from 'drizzle-orm';
+
+const sessionId = Astro.url.searchParams.get('session_id');
+
+let order = null;
+let items: any[] = [];
+
+if (sessionId) {
+  const db = getDb(Astro.locals.runtime.env.DB);
+
+  const [foundOrder] = await db
+    .select()
+    .from(orders)
+    .where(eq(orders.stripeSessionId, sessionId))
+    .limit(1);
+
+  if (foundOrder) {
+    order = foundOrder;
+    items = await db
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, foundOrder.id));
+  }
+}
+
+const formatPrice = (amount: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(amount);
+};
+---
+
+<BaseLayout title="Order Confirmed">
+  <div class="container-custom py-16">
+    <div class="max-w-2xl mx-auto text-center">
+      {order ? (
+        <>
+          <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+
+          <h1 class="text-3xl font-bold mb-4">Thank You for Your Order!</h1>
+          <p class="text-gray-600 mb-8">
+            Your order has been confirmed and is being processed.
+          </p>
+
+          <div class="card p-6 text-left">
+            <div class="flex justify-between items-start mb-6">
+              <div>
+                <p class="text-sm text-gray-500">Order Number</p>
+                <p class="font-mono font-semibold">{order.orderNumber}</p>
+              </div>
+              <span class="badge-success capitalize">{order.status}</span>
+            </div>
+
+            <h2 class="font-semibold mb-4">Order Items</h2>
+            <div class="space-y-3">
+              {items.map((item) => (
+                <div class="flex justify-between">
+                  <span>
+                    {item.name} <span class="text-gray-500">x{item.quantity}</span>
+                  </span>
+                  <span>{formatPrice(item.total)}</span>
+                </div>
+              ))}
+            </div>
+
+            <hr class="my-4" />
+
+            <div class="space-y-2">
+              <div class="flex justify-between">
+                <span class="text-gray-500">Subtotal</span>
+                <span>{formatPrice(order.subtotal)}</span>
+              </div>
+              {order.shipping > 0 && (
+                <div class="flex justify-between">
+                  <span class="text-gray-500">Shipping</span>
+                  <span>{formatPrice(order.shipping)}</span>
+                </div>
+              )}
+              {order.tax > 0 && (
+                <div class="flex justify-between">
+                  <span class="text-gray-500">Tax</span>
+                  <span>{formatPrice(order.tax)}</span>
+                </div>
+              )}
+              {order.discount > 0 && (
+                <div class="flex justify-between text-green-600">
+                  <span>Discount</span>
+                  <span>-{formatPrice(order.discount)}</span>
+                </div>
+              )}
+            </div>
+
+            <hr class="my-4" />
+
+            <div class="flex justify-between font-semibold text-lg">
+              <span>Total</span>
+              <span>{formatPrice(order.total)}</span>
+            </div>
+
+            {order.shippingAddress && (
+              <div class="mt-6 pt-6 border-t">
+                <h3 class="font-semibold mb-2">Shipping Address</h3>
+                <p class="text-gray-600">
+                  {order.shippingAddress.firstName} {order.shippingAddress.lastName}<br />
+                  {order.shippingAddress.address1}<br />
+                  {order.shippingAddress.address2 && <>{order.shippingAddress.address2}<br /></>}
+                  {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}<br />
+                  {order.shippingAddress.country}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div class="mt-8 flex gap-4 justify-center">
+            <a href="/account/orders" class="btn-primary">View Orders</a>
+            <a href="/products" class="btn-secondary">Continue Shopping</a>
+          </div>
+
+          <p class="mt-6 text-sm text-gray-500">
+            A confirmation email has been sent to {order.email}
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 class="text-3xl font-bold mb-4">Order Not Found</h1>
+          <p class="text-gray-600 mb-8">
+            We couldn't find your order. Please check your email for confirmation.
+          </p>
+          <a href="/products" class="btn-primary">Continue Shopping</a>
+        </>
+      )}
+    </div>
+  </div>
+</BaseLayout>

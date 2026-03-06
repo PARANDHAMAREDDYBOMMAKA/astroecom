@@ -1,0 +1,201 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import CartDrawer from '@/components/CartDrawer.svelte';
+---
+
+<BaseLayout title="Shopping Cart">
+  <CartDrawer client:load />
+
+  <div class="container-custom py-8">
+    <Breadcrumb items={[{ label: 'Cart' }]} />
+
+    <h1 class="text-3xl font-bold mb-8">Shopping Cart</h1>
+
+    <div id="cart-content" class="grid lg:grid-cols-3 gap-8">
+      <!-- Cart Items -->
+      <div class="lg:col-span-2">
+        <div class="card">
+          <div id="cart-items" class="divide-y">
+            <!-- Items loaded via JavaScript -->
+          </div>
+
+          <div id="empty-cart" class="p-8 text-center hidden">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <h2 class="text-xl font-semibold mb-2">Your cart is empty</h2>
+            <p class="text-gray-500 mb-6">Looks like you haven't added anything to your cart yet.</p>
+            <a href="/products" class="btn-primary">Continue Shopping</a>
+          </div>
+
+          <div id="loading-cart" class="p-8 text-center">
+            <div class="w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <p class="text-gray-500 mt-4">Loading cart...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="lg:col-span-1">
+        <div class="card p-6 sticky top-24">
+          <h2 class="text-lg font-semibold mb-4">Order Summary</h2>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-600">Subtotal</span>
+              <span id="subtotal">$0.00</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Shipping</span>
+              <span id="shipping">Calculated at checkout</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600">Tax</span>
+              <span id="tax">Calculated at checkout</span>
+            </div>
+          </div>
+
+          <hr class="my-4" />
+
+          <div class="flex justify-between font-semibold text-lg">
+            <span>Total</span>
+            <span id="total">$0.00</span>
+          </div>
+
+          <a href="/checkout" id="checkout-btn" class="btn-primary w-full mt-6 text-center block">
+            Proceed to Checkout
+          </a>
+
+          <a href="/products" class="btn-secondary w-full mt-3 text-center block">
+            Continue Shopping
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    interface CartItem {
+      id: string;
+      productId: string;
+      name: string;
+      price: number;
+      quantity: number;
+      image?: string;
+      options?: Record<string, string>;
+    }
+
+    const cartItemsEl = document.getElementById('cart-items');
+    const emptyCartEl = document.getElementById('empty-cart');
+    const loadingCartEl = document.getElementById('loading-cart');
+    const subtotalEl = document.getElementById('subtotal');
+    const totalEl = document.getElementById('total');
+    const checkoutBtn = document.getElementById('checkout-btn') as HTMLAnchorElement;
+
+    function formatPrice(amount: number): string {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+      }).format(amount);
+    }
+
+    function renderCart(items: CartItem[]) {
+      loadingCartEl?.classList.add('hidden');
+
+      if (items.length === 0) {
+        cartItemsEl?.classList.add('hidden');
+        emptyCartEl?.classList.remove('hidden');
+        if (checkoutBtn) checkoutBtn.classList.add('opacity-50', 'pointer-events-none');
+        return;
+      }
+
+      emptyCartEl?.classList.add('hidden');
+      cartItemsEl?.classList.remove('hidden');
+      if (checkoutBtn) checkoutBtn.classList.remove('opacity-50', 'pointer-events-none');
+
+      const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+      if (subtotalEl) subtotalEl.textContent = formatPrice(subtotal);
+      if (totalEl) totalEl.textContent = formatPrice(subtotal);
+
+      if (cartItemsEl) {
+        cartItemsEl.innerHTML = items.map(item => `
+          <div class="p-4 flex gap-4" data-item-id="${item.id}">
+            <img src="${item.image || '/placeholder-product.jpg'}" alt="${item.name}" class="w-24 h-24 object-cover rounded-lg" />
+            <div class="flex-1">
+              <h3 class="font-medium">${item.name}</h3>
+              ${item.options ? `<p class="text-sm text-gray-500">${Object.values(item.options).join(' / ')}</p>` : ''}
+              <p class="text-primary-600 font-medium mt-1">${formatPrice(item.price)}</p>
+              <div class="flex items-center gap-2 mt-2">
+                <button onclick="updateQuantity('${item.id}', ${item.quantity - 1})" class="w-8 h-8 flex items-center justify-center border rounded hover:bg-gray-50">-</button>
+                <span class="w-8 text-center">${item.quantity}</span>
+                <button onclick="updateQuantity('${item.id}', ${item.quantity + 1})" class="w-8 h-8 flex items-center justify-center border rounded hover:bg-gray-50">+</button>
+                <button onclick="removeItem('${item.id}')" class="ml-auto text-red-600 text-sm hover:underline">Remove</button>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="font-medium">${formatPrice(item.price * item.quantity)}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    async function loadCart() {
+      try {
+        const response = await fetch('/api/cart');
+        if (response.ok) {
+          const data = await response.json();
+          renderCart(data.items || []);
+        }
+      } catch (error) {
+        console.error('Failed to load cart:', error);
+        loadingCartEl?.classList.add('hidden');
+      }
+    }
+
+    async function updateQuantity(itemId: string, quantity: number) {
+      if (quantity < 1) {
+        await removeItem(itemId);
+        return;
+      }
+
+      try {
+        const response = await fetch(`/api/cart/items/${itemId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quantity }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          renderCart(data.items || []);
+        }
+      } catch (error) {
+        console.error('Failed to update quantity:', error);
+      }
+    }
+
+    async function removeItem(itemId: string) {
+      try {
+        const response = await fetch(`/api/cart/items/${itemId}`, {
+          method: 'DELETE',
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          renderCart(data.items || []);
+        }
+      } catch (error) {
+        console.error('Failed to remove item:', error);
+      }
+    }
+
+    // Make functions available globally
+    (window as any).updateQuantity = updateQuantity;
+    (window as any).removeItem = removeItem;
+
+    // Load cart on page load
+    loadCart();
+  </script>
+</BaseLayout>

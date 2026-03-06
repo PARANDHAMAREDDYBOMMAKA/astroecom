@@ -1,0 +1,170 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import ProductGrid from '@/components/ProductGrid.astro';
+import Pagination from '@/components/Pagination.astro';
+import ProductFilters from '@/components/ProductFilters.svelte';
+import { getDb } from '@/lib/db';
+import { products, productImages, categories } from '@/lib/db/schema';
+import { eq, and, gte, lte, desc, asc, sql } from 'drizzle-orm';
+
+const { category: categorySlug } = Astro.params;
+
+if (!categorySlug) {
+  return Astro.redirect('/products');
+}
+
+const db = getDb(Astro.locals.runtime.env.DB);
+
+// Get category
+const [category] = await db
+  .select()
+  .from(categories)
+  .where(and(eq(categories.slug, categorySlug), eq(categories.isActive, true)))
+  .limit(1);
+
+if (!category) {
+  return Astro.redirect('/products');
+}
+
+const url = Astro.url;
+const page = parseInt(url.searchParams.get('page') || '1');
+const limit = 12;
+const minPrice = url.searchParams.get('minPrice');
+const maxPrice = url.searchParams.get('maxPrice');
+const sort = url.searchParams.get('sort') || 'newest';
+
+const offset = (page - 1) * limit;
+
+// Build conditions
+const conditions = [
+  eq(products.isActive, true),
+  eq(products.categoryId, category.id),
+];
+
+if (minPrice) {
+  conditions.push(gte(products.price, parseFloat(minPrice)));
+}
+
+if (maxPrice) {
+  conditions.push(lte(products.price, parseFloat(maxPrice)));
+}
+
+// Get sort order
+let orderBy;
+switch (sort) {
+  case 'price-asc':
+    orderBy = asc(products.price);
+    break;
+  case 'price-desc':
+    orderBy = desc(products.price);
+    break;
+  case 'name-asc':
+    orderBy = asc(products.name);
+    break;
+  case 'name-desc':
+    orderBy = desc(products.name);
+    break;
+  default:
+    orderBy = desc(products.createdAt);
+}
+
+// Get products
+const productList = await db
+  .select({
+    id: products.id,
+    name: products.name,
+    slug: products.slug,
+    price: products.price,
+    compareAtPrice: products.compareAtPrice,
+  })
+  .from(products)
+  .where(and(...conditions))
+  .orderBy(orderBy)
+  .limit(limit)
+  .offset(offset);
+
+// Get primary images
+const productIds = productList.map(p => p.id);
+const images = productIds.length > 0
+  ? await db
+      .select()
+      .from(productImages)
+      .where(and(
+        sql`${productImages.productId} IN ${productIds}`,
+        eq(productImages.isPrimary, true)
+      ))
+  : [];
+
+// Count total
+const countResult = await db
+  .select({ count: sql<number>`count(*)` })
+  .from(products)
+  .where(and(...conditions));
+
+const total = countResult[0]?.count || 0;
+const totalPages = Math.ceil(total / limit);
+
+const productsWithImages = productList.map(product => ({
+  ...product,
+  image: images.find(img => img.productId === product.id)?.url || null,
+  category: category.name,
+}));
+
+// Get all categories for filters
+const allCategories = await db
+  .select({ id: categories.id, name: categories.name, slug: categories.slug })
+  .from(categories)
+  .where(eq(categories.isActive, true))
+  .orderBy(categories.name);
+---
+
+<BaseLayout title={category.name} description={category.description || undefined}>
+  <div class="container-custom py-8">
+    <Breadcrumb items={[
+      { label: 'Products', href: '/products' },
+      { label: category.name },
+    ]} />
+
+    <!-- Category Header -->
+    <div class="mb-8">
+      <h1 class="text-3xl font-bold">{category.name}</h1>
+      {category.description && (
+        <p class="text-gray-600 mt-2">{category.description}</p>
+      )}
+    </div>
+
+    <div class="flex flex-col lg:flex-row gap-8">
+      <!-- Filters Sidebar -->
+      <div class="lg:w-64 flex-shrink-0">
+        <ProductFilters
+          categories={allCategories}
+          selectedCategory={categorySlug}
+          minPrice={minPrice ? parseFloat(minPrice) : undefined}
+          maxPrice={maxPrice ? parseFloat(maxPrice) : undefined}
+          sortBy={sort}
+          client:load
+        />
+      </div>
+
+      <!-- Products -->
+      <div class="flex-1">
+        <div class="flex items-center justify-between mb-6">
+          <p class="text-gray-500">{total} products</p>
+        </div>
+
+        <ProductGrid products={productsWithImages} />
+
+        {totalPages > 1 && (
+          <div class="mt-8">
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              baseUrl={url.pathname + url.search}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</BaseLayout>

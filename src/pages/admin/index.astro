@@ -1,0 +1,237 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { getDb } from '@/lib/db';
+import { orders, products, users, reviews } from '@/lib/db/schema';
+import { eq, sql, desc, and, gte } from 'drizzle-orm';
+import { requireAdmin } from '@/lib/auth/middleware';
+
+const auth = await requireAdmin(Astro);
+if (auth instanceof Response) {
+  return Astro.redirect('/auth/login?redirect=/admin');
+}
+
+const db = getDb(Astro.locals.runtime.env.DB);
+
+// Get stats
+const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+const [orderStats] = await db
+  .select({
+    totalOrders: sql<number>`count(*)`,
+    totalRevenue: sql<number>`sum(${orders.total})`,
+  })
+  .from(orders)
+  .where(eq(orders.paymentStatus, 'paid'));
+
+const [recentOrderStats] = await db
+  .select({
+    count: sql<number>`count(*)`,
+    revenue: sql<number>`sum(${orders.total})`,
+  })
+  .from(orders)
+  .where(and(
+    eq(orders.paymentStatus, 'paid'),
+    gte(orders.createdAt, thirtyDaysAgo)
+  ));
+
+const [productCount] = await db
+  .select({ count: sql<number>`count(*)` })
+  .from(products);
+
+const [customerCount] = await db
+  .select({ count: sql<number>`count(*)` })
+  .from(users)
+  .where(eq(users.role, 'customer'));
+
+const [pendingReviews] = await db
+  .select({ count: sql<number>`count(*)` })
+  .from(reviews)
+  .where(eq(reviews.isApproved, false));
+
+// Get recent orders
+const recentOrders = await db
+  .select()
+  .from(orders)
+  .orderBy(desc(orders.createdAt))
+  .limit(10);
+
+// Get low stock products
+const lowStockProducts = await db
+  .select()
+  .from(products)
+  .where(and(
+    eq(products.trackQuantity, true),
+    sql`${products.quantity} <= ${products.lowStockThreshold}`
+  ))
+  .limit(5);
+
+const formatPrice = (amount: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(amount || 0);
+};
+
+const formatDate = (date: Date) => {
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(date));
+};
+---
+
+<AdminLayout title="Dashboard">
+  <div class="space-y-6">
+    <!-- Stats Cards -->
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Total Revenue</p>
+            <p class="text-2xl font-bold mt-1">{formatPrice(orderStats?.totalRevenue || 0)}</p>
+          </div>
+          <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-sm text-gray-500 mt-2">
+          {formatPrice(recentOrderStats?.revenue || 0)} last 30 days
+        </p>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Total Orders</p>
+            <p class="text-2xl font-bold mt-1">{orderStats?.totalOrders || 0}</p>
+          </div>
+          <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-sm text-gray-500 mt-2">
+          {recentOrderStats?.count || 0} last 30 days
+        </p>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Products</p>
+            <p class="text-2xl font-bold mt-1">{productCount?.count || 0}</p>
+          </div>
+          <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-sm text-red-500 mt-2">
+          {lowStockProducts.length} low stock
+        </p>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Customers</p>
+            <p class="text-2xl font-bold mt-1">{customerCount?.count || 0}</p>
+          </div>
+          <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m12 5.197v-1a6 6 0 00-6-6" />
+            </svg>
+          </div>
+        </div>
+        <p class="text-sm text-yellow-500 mt-2">
+          {pendingReviews?.count || 0} pending reviews
+        </p>
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-6">
+      <!-- Recent Orders -->
+      <div class="bg-white rounded-xl shadow-sm">
+        <div class="p-6 border-b flex justify-between items-center">
+          <h2 class="font-semibold">Recent Orders</h2>
+          <a href="/admin/orders" class="text-primary-600 text-sm hover:underline">View all</a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+              <tr>
+                <th class="px-4 py-3 text-left">Order</th>
+                <th class="px-4 py-3 text-left">Status</th>
+                <th class="px-4 py-3 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y text-sm">
+              {recentOrders.map(order => (
+                <tr class="hover:bg-gray-50">
+                  <td class="px-4 py-3">
+                    <a href={`/admin/orders/${order.id}`} class="font-medium hover:text-primary-600">
+                      {order.orderNumber}
+                    </a>
+                    <p class="text-xs text-gray-500">{formatDate(order.createdAt)}</p>
+                  </td>
+                  <td class="px-4 py-3">
+                    <span class:list={[
+                      'badge text-xs',
+                      order.status === 'delivered' && 'badge-success',
+                      order.status === 'processing' && 'badge-primary',
+                      order.status === 'shipped' && 'badge-warning',
+                      order.status === 'pending' && 'bg-gray-100 text-gray-800',
+                    ]}>
+                      {order.status}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 text-right font-medium">
+                    {formatPrice(order.total)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Low Stock Products -->
+      <div class="bg-white rounded-xl shadow-sm">
+        <div class="p-6 border-b flex justify-between items-center">
+          <h2 class="font-semibold">Low Stock Alerts</h2>
+          <a href="/admin/inventory" class="text-primary-600 text-sm hover:underline">View all</a>
+        </div>
+        {lowStockProducts.length > 0 ? (
+          <div class="divide-y">
+            {lowStockProducts.map(product => (
+              <div class="p-4 flex items-center justify-between">
+                <div>
+                  <a href={`/admin/products/${product.id}/edit`} class="font-medium hover:text-primary-600">
+                    {product.name}
+                  </a>
+                  <p class="text-xs text-gray-500">SKU: {product.sku || 'N/A'}</p>
+                </div>
+                <span class:list={[
+                  'badge',
+                  product.quantity === 0 ? 'badge-danger' : 'badge-warning',
+                ]}>
+                  {product.quantity} left
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div class="p-6 text-center text-gray-500">
+            No low stock items
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+</AdminLayout>

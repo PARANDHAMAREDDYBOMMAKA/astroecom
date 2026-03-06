@@ -1,0 +1,27 @@
+{
+  "name": "ecom",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2026-03-06",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ecom-db",
+      "database_id": "b95d8c2b-71a6-465e-9474-62fbbf1dcd96"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "ecom-storage"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "https://ecom-8ip.pages.dev"
+  }
+}

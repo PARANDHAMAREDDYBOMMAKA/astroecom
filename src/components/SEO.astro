@@ -1,0 +1,106 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'product' | 'article';
+  canonical?: string;
+  noindex?: boolean;
+  product?: {
+    price: number;
+    currency?: string;
+    availability?: 'in stock' | 'out of stock' | 'preorder';
+    sku?: string;
+    brand?: string;
+  };
+}
+
+const {
+  title,
+  description = 'Shop the best products at EcomStore. Quality items, fast shipping, and great prices.',
+  image = '/og-image.png',
+  type = 'website',
+  canonical,
+  noindex = false,
+  product,
+} = Astro.props;
+
+const siteUrl = import.meta.env.SITE_URL || 'http://localhost:4321';
+const currentUrl = canonical || Astro.url.href;
+const imageUrl = image.startsWith('http') ? image : `${siteUrl}${image}`;
+---
+
+<!-- Primary Meta Tags -->
+<title>{title} | EcomStore</title>
+<meta name="title" content={`${title} | EcomStore`} />
+<meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+<link rel="canonical" href={currentUrl} />
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content={type} />
+<meta property="og:url" content={currentUrl} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:site_name" content="EcomStore" />
+
+<!-- Twitter -->
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:url" content={currentUrl} />
+<meta property="twitter:title" content={title} />
+<meta property="twitter:description" content={description} />
+<meta property="twitter:image" content={imageUrl} />
+
+{product && (
+  <>
+    <meta property="product:price:amount" content={product.price.toString()} />
+    <meta property="product:price:currency" content={product.currency || 'USD'} />
+    {product.availability && (
+      <meta property="product:availability" content={product.availability} />
+    )}
+    {product.sku && <meta property="product:retailer_item_id" content={product.sku} />}
+    {product.brand && <meta property="product:brand" content={product.brand} />}
+  </>
+)}
+
+<!-- JSON-LD Structured Data -->
+{type === 'website' && (
+  <script type="application/ld+json" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "EcomStore",
+    "url": siteUrl,
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": `${siteUrl}/products?search={search_term_string}`,
+      "query-input": "required name=search_term_string"
+    }
+  })} />
+)}
+
+{product && (
+  <script type="application/ld+json" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "name": title,
+    "description": description,
+    "image": imageUrl,
+    "sku": product.sku,
+    "brand": product.brand ? {
+      "@type": "Brand",
+      "name": product.brand
+    } : undefined,
+    "offers": {
+      "@type": "Offer",
+      "url": currentUrl,
+      "priceCurrency": product.currency || "USD",
+      "price": product.price,
+      "availability": product.availability === 'in stock'
+        ? "https://schema.org/InStock"
+        : product.availability === 'out of stock'
+        ? "https://schema.org/OutOfStock"
+        : "https://schema.org/PreOrder"
+    }
+  })} />
+)}

@@ -1,0 +1,129 @@
+---
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import { getDb } from '@/lib/db';
+import { orders, wishlists } from '@/lib/db/schema';
+import { eq, desc, sql } from 'drizzle-orm';
+import { getUser } from '@/lib/auth/middleware';
+
+const auth = await getUser(Astro);
+
+if (!auth) {
+  return Astro.redirect('/auth/login?redirect=/account');
+}
+
+const db = getDb(Astro.locals.runtime.env.DB);
+
+// Get recent orders
+const recentOrders = await db
+  .select()
+  .from(orders)
+  .where(eq(orders.userId, auth.user.id))
+  .orderBy(desc(orders.createdAt))
+  .limit(5);
+
+// Get wishlist count
+const [wishlistCount] = await db
+  .select({ count: sql<number>`count(*)` })
+  .from(wishlists)
+  .where(eq(wishlists.userId, auth.user.id));
+
+const formatPrice = (amount: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(amount);
+};
+
+const formatDate = (date: Date) => {
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(new Date(date));
+};
+---
+
+<AccountLayout title="Dashboard">
+  <div class="space-y-8">
+    <!-- Welcome -->
+    <div class="card p-6">
+      <h1 class="text-2xl font-bold">Welcome, {auth.user.name}!</h1>
+      <p class="text-gray-600 mt-2">
+        From your account dashboard you can view your recent orders, manage your shipping addresses, and edit your account details.
+      </p>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="grid sm:grid-cols-3 gap-4">
+      <div class="card p-6 text-center">
+        <p class="text-3xl font-bold text-primary-600">{recentOrders.length}</p>
+        <p class="text-gray-500">Total Orders</p>
+      </div>
+      <div class="card p-6 text-center">
+        <p class="text-3xl font-bold text-primary-600">{wishlistCount?.count || 0}</p>
+        <p class="text-gray-500">Wishlist Items</p>
+      </div>
+      <div class="card p-6 text-center">
+        <p class="text-3xl font-bold text-primary-600">
+          {recentOrders.filter(o => o.status === 'delivered').length}
+        </p>
+        <p class="text-gray-500">Completed Orders</p>
+      </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="card">
+      <div class="p-6 border-b flex justify-between items-center">
+        <h2 class="text-lg font-semibold">Recent Orders</h2>
+        <a href="/account/orders" class="text-primary-600 hover:underline text-sm">View all</a>
+      </div>
+
+      {recentOrders.length > 0 ? (
+        <div class="overflow-x-auto">
+          <table class="w-full">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Order</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Total</th>
+                <th class="px-6 py-3"></th>
+              </tr>
+            </thead>
+            <tbody class="divide-y">
+              {recentOrders.map((order) => (
+                <tr>
+                  <td class="px-6 py-4 font-mono text-sm">{order.orderNumber}</td>
+                  <td class="px-6 py-4 text-sm text-gray-600">{formatDate(order.createdAt)}</td>
+                  <td class="px-6 py-4">
+                    <span class:list={[
+                      'badge',
+                      order.status === 'delivered' && 'badge-success',
+                      order.status === 'processing' && 'badge-primary',
+                      order.status === 'shipped' && 'badge-warning',
+                      order.status === 'pending' && 'bg-gray-100 text-gray-800',
+                      order.status === 'cancelled' && 'badge-danger',
+                    ]}>
+                      {order.status}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 font-medium">{formatPrice(order.total)}</td>
+                  <td class="px-6 py-4 text-right">
+                    <a href={`/account/orders/${order.id}`} class="text-primary-600 hover:underline text-sm">
+                      View
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div class="p-6 text-center text-gray-500">
+          <p>You haven't placed any orders yet.</p>
+          <a href="/products" class="text-primary-600 hover:underline">Start shopping</a>
+        </div>
+      )}
+    </div>
+  </div>
+</AccountLayout>

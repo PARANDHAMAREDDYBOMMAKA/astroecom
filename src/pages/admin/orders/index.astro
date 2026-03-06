@@ -1,0 +1,169 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import Pagination from '@/components/Pagination.astro';
+import { getDb } from '@/lib/db';
+import { orders } from '@/lib/db/schema';
+import { desc, sql } from 'drizzle-orm';
+import { requireAdmin } from '@/lib/auth/middleware';
+
+const auth = await requireAdmin(Astro);
+if (auth instanceof Response) {
+  return Astro.redirect('/auth/login?redirect=/admin/orders');
+}
+
+const page = parseInt(Astro.url.searchParams.get('page') || '1');
+const status = Astro.url.searchParams.get('status');
+const limit = 20;
+const offset = (page - 1) * limit;
+
+const db = getDb(Astro.locals.runtime.env.DB);
+
+let query = db.select().from(orders);
+
+if (status) {
+  query = query.where(sql`${orders.status} = ${status}`);
+}
+
+const orderList = await query
+  .orderBy(desc(orders.createdAt))
+  .limit(limit)
+  .offset(offset);
+
+const [countResult] = await db.select({ count: sql<number>`count(*)` }).from(orders);
+const total = countResult?.count || 0;
+const totalPages = Math.ceil(total / limit);
+
+const formatPrice = (amount: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(amount);
+};
+
+const formatDate = (date: Date) => {
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(date));
+};
+
+const statuses = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+---
+
+<AdminLayout title="Orders">
+  <div class="space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-xl font-semibold">Orders</h1>
+        <p class="text-gray-500 text-sm">{total} orders total</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex gap-2">
+      <a
+        href="/admin/orders"
+        class:list={[
+          'px-4 py-2 rounded-lg text-sm font-medium',
+          !status ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
+        ]}
+      >
+        All
+      </a>
+      {statuses.map(s => (
+        <a
+          href={`/admin/orders?status=${s}`}
+          class:list={[
+            'px-4 py-2 rounded-lg text-sm font-medium capitalize',
+            status === s ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
+          ]}
+        >
+          {s}
+        </a>
+      ))}
+    </div>
+
+    <!-- Orders Table -->
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+              <th class="px-6 py-3 text-left">Order</th>
+              <th class="px-6 py-3 text-left">Customer</th>
+              <th class="px-6 py-3 text-left">Date</th>
+              <th class="px-6 py-3 text-left">Status</th>
+              <th class="px-6 py-3 text-left">Payment</th>
+              <th class="px-6 py-3 text-right">Total</th>
+              <th class="px-6 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y">
+            {orderList.map(order => (
+              <tr class="hover:bg-gray-50">
+                <td class="px-6 py-4">
+                  <a href={`/admin/orders/${order.id}`} class="font-mono font-medium hover:text-primary-600">
+                    {order.orderNumber}
+                  </a>
+                </td>
+                <td class="px-6 py-4 text-sm">
+                  {order.email}
+                </td>
+                <td class="px-6 py-4 text-sm text-gray-500">
+                  {formatDate(order.createdAt)}
+                </td>
+                <td class="px-6 py-4">
+                  <span class:list={[
+                    'badge',
+                    order.status === 'delivered' && 'badge-success',
+                    order.status === 'processing' && 'badge-primary',
+                    order.status === 'shipped' && 'badge-warning',
+                    order.status === 'pending' && 'bg-gray-100 text-gray-800',
+                    order.status === 'cancelled' && 'badge-danger',
+                  ]}>
+                    {order.status}
+                  </span>
+                </td>
+                <td class="px-6 py-4">
+                  <span class:list={[
+                    'badge',
+                    order.paymentStatus === 'paid' && 'badge-success',
+                    order.paymentStatus === 'pending' && 'badge-warning',
+                    order.paymentStatus === 'failed' && 'badge-danger',
+                  ]}>
+                    {order.paymentStatus}
+                  </span>
+                </td>
+                <td class="px-6 py-4 text-right font-medium">
+                  {formatPrice(order.total)}
+                </td>
+                <td class="px-6 py-4 text-right">
+                  <a
+                    href={`/admin/orders/${order.id}`}
+                    class="text-primary-600 hover:underline text-sm"
+                  >
+                    View
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {totalPages > 1 && (
+        <div class="p-4 border-t">
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            baseUrl={status ? `/admin/orders?status=${status}` : '/admin/orders'}
+          />
+        </div>
+      )}
+    </div>
+  </div>
+</AdminLayout>

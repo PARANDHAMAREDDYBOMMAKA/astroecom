@@ -1,0 +1,83 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import ProductGrid from '@/components/ProductGrid.astro';
+import { getDb } from '@/lib/db';
+import { wishlists, products, productImages } from '@/lib/db/schema';
+import { eq, and, sql } from 'drizzle-orm';
+import { getUser } from '@/lib/auth/middleware';
+
+const auth = await getUser(Astro);
+
+let wishlistProducts: any[] = [];
+
+if (auth) {
+  const db = getDb(Astro.locals.runtime.env.DB);
+
+  const items = await db
+    .select({
+      id: wishlists.id,
+      productId: products.id,
+      productName: products.name,
+      productSlug: products.slug,
+      productPrice: products.price,
+      productCompareAtPrice: products.compareAtPrice,
+    })
+    .from(wishlists)
+    .innerJoin(products, eq(wishlists.productId, products.id))
+    .where(and(
+      eq(wishlists.userId, auth.user.id),
+      eq(products.isActive, true)
+    ));
+
+  const productIds = items.map(i => i.productId);
+  const images = productIds.length > 0
+    ? await db
+        .select()
+        .from(productImages)
+        .where(and(
+          sql`${productImages.productId} IN ${productIds}`,
+          eq(productImages.isPrimary, true)
+        ))
+    : [];
+
+  wishlistProducts = items.map(item => ({
+    id: item.productId,
+    name: item.productName,
+    slug: item.productSlug,
+    price: item.productPrice,
+    compareAtPrice: item.productCompareAtPrice,
+    image: images.find(img => img.productId === item.productId)?.url || null,
+  }));
+}
+---
+
+<BaseLayout title="Wishlist">
+  <div class="container-custom py-8">
+    <Breadcrumb items={[{ label: 'Wishlist' }]} />
+
+    <h1 class="text-3xl font-bold mb-8">My Wishlist</h1>
+
+    {!auth ? (
+      <div class="card p-12 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg>
+        <h2 class="text-xl font-semibold mb-2">Sign in to view your wishlist</h2>
+        <p class="text-gray-500 mb-6">Save your favorite items and access them from any device.</p>
+        <a href="/auth/login?redirect=/wishlist" class="btn-primary">Sign In</a>
+      </div>
+    ) : wishlistProducts.length > 0 ? (
+      <ProductGrid products={wishlistProducts} />
+    ) : (
+      <div class="card p-12 text-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg>
+        <h2 class="text-xl font-semibold mb-2">Your wishlist is empty</h2>
+        <p class="text-gray-500 mb-6">Save items you love by clicking the heart icon on product pages.</p>
+        <a href="/products" class="btn-primary">Browse Products</a>
+      </div>
+    )}
+  </div>
+</BaseLayout>

@@ -1,0 +1,63 @@
+---
+interface Props {
+  src: string;
+  alt: string;
+  width?: number;
+  height?: number;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+  decoding?: 'async' | 'sync' | 'auto';
+  sizes?: string;
+  aspectRatio?: string;
+}
+
+const {
+  src,
+  alt,
+  width,
+  height,
+  class: className = '',
+  loading = 'lazy',
+  decoding = 'async',
+  sizes = '100vw',
+  aspectRatio,
+} = Astro.props;
+
+// Generate responsive image srcset for Cloudflare R2/CDN
+// Cloudflare Images or similar CDN can transform images on-the-fly
+const widths = [320, 640, 768, 1024, 1280, 1536];
+
+// If the image is from R2 or a CDN that supports transformations
+const isTransformable = src.includes('r2.cloudflarestorage.com') || src.includes('imagedelivery.net');
+
+const generateSrcSet = () => {
+  if (!isTransformable) {
+    return undefined;
+  }
+
+  return widths
+    .map((w) => {
+      // For Cloudflare Images, use their transformation syntax
+      // Adjust based on your CDN's URL structure
+      const transformedUrl = `${src}?width=${w}&format=webp`;
+      return `${transformedUrl} ${w}w`;
+    })
+    .join(', ');
+};
+
+const srcSet = generateSrcSet();
+const style = aspectRatio ? `aspect-ratio: ${aspectRatio}` : undefined;
+---
+
+<img
+  src={src}
+  alt={alt}
+  width={width}
+  height={height}
+  class={className}
+  loading={loading}
+  decoding={decoding}
+  srcset={srcSet}
+  sizes={srcSet ? sizes : undefined}
+  style={style}
+/>

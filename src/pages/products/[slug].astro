@@ -1,0 +1,368 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import ProductGallery from '@/components/ProductGallery.svelte';
+import AddToCart from '@/components/AddToCart.svelte';
+import WishlistButton from '@/components/WishlistButton.svelte';
+import StarRating from '@/components/StarRating.svelte';
+import ReviewForm from '@/components/ReviewForm.svelte';
+import ProductGrid from '@/components/ProductGrid.astro';
+import { getDb } from '@/lib/db';
+import {
+  products,
+  productImages,
+  productVariants,
+  categories,
+  reviews,
+  users,
+} from '@/lib/db/schema';
+import { eq, and, desc, sql, ne } from 'drizzle-orm';
+
+const { slug } = Astro.params;
+
+if (!slug) {
+  return Astro.redirect('/products');
+}
+
+const db = getDb(Astro.locals.runtime.env.DB);
+
+// Get product
+const [product] = await db
+  .select()
+  .from(products)
+  .where(and(eq(products.slug, slug), eq(products.isActive, true)))
+  .limit(1);
+
+if (!product) {
+  return Astro.redirect('/products');
+}
+
+// Get images
+const images = await db
+  .select()
+  .from(productImages)
+  .where(eq(productImages.productId, product.id))
+  .orderBy(productImages.sortOrder);
+
+// Get variants
+const variants = await db
+  .select()
+  .from(productVariants)
+  .where(and(
+    eq(productVariants.productId, product.id),
+    eq(productVariants.isActive, true)
+  ));
+
+// Get category
+let category = null;
+if (product.categoryId) {
+  const [cat] = await db
+    .select()
+    .from(categories)
+    .where(eq(categories.id, product.categoryId))
+    .limit(1);
+  category = cat || null;
+}
+
+// Get reviews
+const productReviews = await db
+  .select({
+    id: reviews.id,
+    rating: reviews.rating,
+    title: reviews.title,
+    content: reviews.content,
+    isVerified: reviews.isVerified,
+    createdAt: reviews.createdAt,
+    userName: users.name,
+  })
+  .from(reviews)
+  .innerJoin(users, eq(reviews.userId, users.id))
+  .where(and(
+    eq(reviews.productId, product.id),
+    eq(reviews.isApproved, true)
+  ))
+  .orderBy(desc(reviews.createdAt))
+  .limit(10);
+
+// Calculate review stats
+const avgRating = productReviews.length > 0
+  ? productReviews.reduce((sum, r) => sum + r.rating, 0) / productReviews.length
+  : 0;
+
+// Get related products
+const relatedProducts = category
+  ? await db
+      .select({
+        id: products.id,
+        name: products.name,
+        slug: products.slug,
+        price: products.price,
+        compareAtPrice: products.compareAtPrice,
+      })
+      .from(products)
+      .where(and(
+        eq(products.categoryId, category.id),
+        eq(products.isActive, true),
+        ne(products.id, product.id)
+      ))
+      .limit(4)
+  : [];
+
+const relatedIds = relatedProducts.map(p => p.id);
+const relatedImages = relatedIds.length > 0
+  ? await db
+      .select()
+      .from(productImages)
+      .where(and(
+        sql`${productImages.productId} IN ${relatedIds}`,
+        eq(productImages.isPrimary, true)
+      ))
+  : [];
+
+const relatedWithImages = relatedProducts.map(p => ({
+  ...p,
+  image: relatedImages.find(img => img.productId === p.id)?.url || null,
+  category: category?.name || null,
+}));
+
+const formatPrice = (amount: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(amount);
+};
+
+const hasDiscount = product.compareAtPrice && product.compareAtPrice > product.price;
+const discountPercent = hasDiscount
+  ? Math.round(((product.compareAtPrice! - product.price) / product.compareAtPrice!) * 100)
+  : 0;
+
+const breadcrumbItems = [
+  { label: 'Products', href: '/products' },
+];
+if (category) {
+  breadcrumbItems.push({
+    label: category.name,
+    href: `/products/category/${category.slug}`,
+  });
+}
+breadcrumbItems.push({ label: product.name });
+---
+
+<BaseLayout
+  title={product.metaTitle || product.name}
+  description={product.metaDescription || product.shortDescription || undefined}
+  ogImage={images[0]?.url}
+  type="product"
+  product={{
+    price: product.price,
+    currency: 'USD',
+    availability: product.trackQuantity
+      ? product.quantity > 0 ? 'in stock' : 'out of stock'
+      : 'in stock',
+    sku: product.sku || undefined,
+  }}
+>
+  <div class="container-custom py-8">
+    <Breadcrumb items={breadcrumbItems} />
+
+    <div class="grid lg:grid-cols-2 gap-12">
+      <!-- Gallery -->
+      <div>
+        <ProductGallery
+          images={images.map(img => ({ url: img.url, alt: img.alt || product.name }))}
+          client:load
+        />
+      </div>
+
+      <!-- Product Info -->
+      <div>
+        {category && (
+          <a href={`/products/category/${category.slug}`} class="text-sm text-primary-600 hover:underline">
+            {category.name}
+          </a>
+        )}
+
+        <h1 class="text-3xl font-bold mt-2">{product.name}</h1>
+
+        <!-- Rating -->
+        {productReviews.length > 0 && (
+          <div class="flex items-center gap-2 mt-3">
+            <StarRating rating={Math.round(avgRating)} client:visible />
+            <span class="text-gray-500">
+              ({productReviews.length} {productReviews.length === 1 ? 'review' : 'reviews'})
+            </span>
+          </div>
+        )}
+
+        <!-- Price -->
+        <div class="mt-4 flex items-center gap-3">
+          <span class="text-3xl font-bold">{formatPrice(product.price)}</span>
+          {hasDiscount && (
+            <>
+              <span class="text-xl text-gray-500 line-through">
+                {formatPrice(product.compareAtPrice!)}
+              </span>
+              <span class="badge-danger">-{discountPercent}%</span>
+            </>
+          )}
+        </div>
+
+        <!-- Short Description -->
+        {product.shortDescription && (
+          <p class="mt-4 text-gray-600">{product.shortDescription}</p>
+        )}
+
+        <!-- Stock Status -->
+        <div class="mt-4">
+          {product.trackQuantity ? (
+            product.quantity > 0 ? (
+              <span class="text-green-600 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                </svg>
+                In Stock ({product.quantity} available)
+              </span>
+            ) : (
+              <span class="text-red-600">Out of Stock</span>
+            )
+          ) : (
+            <span class="text-green-600 flex items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+              </svg>
+              In Stock
+            </span>
+          )}
+        </div>
+
+        <!-- Variants -->
+        {variants.length > 0 && (
+          <div class="mt-6">
+            <p class="font-medium mb-2">Options</p>
+            <div class="flex flex-wrap gap-2">
+              {variants.map((variant) => (
+                <button class="px-4 py-2 border rounded-lg hover:border-primary-600 transition-colors">
+                  {variant.name}
+                  {variant.price && variant.price !== product.price && (
+                    <span class="text-sm text-gray-500 ml-1">
+                      (+{formatPrice(variant.price - product.price)})
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <!-- Actions -->
+        <div class="mt-8 flex gap-4">
+          <div class="flex-1">
+            <AddToCart
+              productId={product.id}
+              productName={product.name}
+              price={product.price}
+              image={images[0]?.url}
+              client:load
+            />
+          </div>
+          <WishlistButton productId={product.id} client:load />
+        </div>
+
+        <!-- Product Details -->
+        {product.description && (
+          <div class="mt-8">
+            <h2 class="font-semibold text-lg mb-3">Description</h2>
+            <div class="prose prose-gray">
+              <p>{product.description}</p>
+            </div>
+          </div>
+        )}
+
+        <!-- Specifications -->
+        <div class="mt-8">
+          <h2 class="font-semibold text-lg mb-3">Details</h2>
+          <dl class="grid grid-cols-2 gap-4 text-sm">
+            {product.sku && (
+              <>
+                <dt class="text-gray-500">SKU</dt>
+                <dd>{product.sku}</dd>
+              </>
+            )}
+            {product.weight && (
+              <>
+                <dt class="text-gray-500">Weight</dt>
+                <dd>{product.weight} {product.weightUnit}</dd>
+              </>
+            )}
+            <dt class="text-gray-500">Type</dt>
+            <dd class="capitalize">{product.type}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reviews Section -->
+    <section class="mt-16">
+      <h2 class="text-2xl font-bold mb-8">Customer Reviews</h2>
+
+      <div class="grid lg:grid-cols-3 gap-8">
+        <!-- Review Summary -->
+        <div class="card p-6">
+          <div class="text-center">
+            <div class="text-5xl font-bold">{avgRating.toFixed(1)}</div>
+            <div class="mt-2">
+              <StarRating rating={Math.round(avgRating)} size="lg" client:visible />
+            </div>
+            <p class="text-gray-500 mt-2">
+              Based on {productReviews.length} {productReviews.length === 1 ? 'review' : 'reviews'}
+            </p>
+          </div>
+        </div>
+
+        <!-- Write Review -->
+        <div class="card p-6 lg:col-span-2">
+          <h3 class="font-semibold text-lg mb-4">Write a Review</h3>
+          <ReviewForm productId={product.id} client:load />
+        </div>
+      </div>
+
+      <!-- Reviews List -->
+      {productReviews.length > 0 && (
+        <div class="mt-8 space-y-6">
+          {productReviews.map((review) => (
+            <div class="card p-6">
+              <div class="flex items-start justify-between">
+                <div>
+                  <StarRating rating={review.rating} size="sm" client:visible />
+                  {review.title && (
+                    <h4 class="font-medium mt-2">{review.title}</h4>
+                  )}
+                </div>
+                {review.isVerified && (
+                  <span class="badge-success">Verified Purchase</span>
+                )}
+              </div>
+              {review.content && (
+                <p class="text-gray-600 mt-3">{review.content}</p>
+              )}
+              <div class="mt-4 text-sm text-gray-500">
+                <span>{review.userName}</span>
+                <span class="mx-2">•</span>
+                <span>{new Date(review.createdAt).toLocaleDateString()}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <!-- Related Products -->
+    {relatedWithImages.length > 0 && (
+      <section class="mt-16">
+        <h2 class="text-2xl font-bold mb-8">Related Products</h2>
+        <ProductGrid products={relatedWithImages} />
+      </section>
+    )}
+  </div>
+</BaseLayout>

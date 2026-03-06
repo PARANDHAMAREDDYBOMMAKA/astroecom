@@ -1,0 +1,212 @@
+---
+import AccountLayout from '@/layouts/AccountLayout.astro';
+import { getDb } from '@/lib/db';
+import { orders, orderItems, downloadTokens } from '@/lib/db/schema';
+import { eq, and } from 'drizzle-orm';
+import { getUser } from '@/lib/auth/middleware';
+
+const auth = await getUser(Astro);
+
+if (!auth) {
+  return Astro.redirect('/auth/login?redirect=/account/orders');
+}
+
+const { id } = Astro.params;
+
+if (!id) {
+  return Astro.redirect('/account/orders');
+}
+
+const db = getDb(Astro.locals.runtime.env.DB);
+
+const [order] = await db
+  .select()
+  .from(orders)
+  .where(and(eq(orders.id, id), eq(orders.userId, auth.user.id)))
+  .limit(1);
+
+if (!order) {
+  return Astro.redirect('/account/orders');
+}
+
+const items = await db
+  .select()
+  .from(orderItems)
+  .where(eq(orderItems.orderId, order.id));
+
+// Get download tokens for digital items
+const digitalItems = items.filter(i => i.isDigital);
+const tokens = digitalItems.length > 0
+  ? await db
+      .select()
+      .from(downloadTokens)
+      .where(eq(downloadTokens.orderItemId, digitalItems[0].id))
+  : [];
+
+const formatPrice = (amount: number) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(amount);
+};
+
+const formatDate = (date: Date) => {
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(date));
+};
+---
+
+<AccountLayout title={`Order ${order.orderNumber}`}>
+  <div class="space-y-6">
+    <!-- Order Header -->
+    <div class="card p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <p class="text-sm text-gray-500">Order Number</p>
+          <h1 class="text-xl font-mono font-semibold">{order.orderNumber}</h1>
+          <p class="text-sm text-gray-500 mt-1">Placed on {formatDate(order.createdAt)}</p>
+        </div>
+        <div class="flex gap-2">
+          <span class:list={[
+            'badge',
+            order.status === 'delivered' && 'badge-success',
+            order.status === 'processing' && 'badge-primary',
+            order.status === 'shipped' && 'badge-warning',
+            order.status === 'pending' && 'bg-gray-100 text-gray-800',
+            order.status === 'cancelled' && 'badge-danger',
+          ]}>
+            {order.status}
+          </span>
+          <span class:list={[
+            'badge',
+            order.paymentStatus === 'paid' && 'badge-success',
+            order.paymentStatus === 'pending' && 'badge-warning',
+            order.paymentStatus === 'failed' && 'badge-danger',
+          ]}>
+            {order.paymentStatus}
+          </span>
+        </div>
+      </div>
+
+      {order.trackingNumber && (
+        <div class="mt-4 p-4 bg-gray-50 rounded-lg">
+          <p class="text-sm text-gray-500">Tracking Number</p>
+          <p class="font-mono">{order.trackingNumber}</p>
+        </div>
+      )}
+    </div>
+
+    <!-- Order Items -->
+    <div class="card">
+      <div class="p-6 border-b">
+        <h2 class="text-lg font-semibold">Order Items</h2>
+      </div>
+      <div class="divide-y">
+        {items.map((item) => (
+          <div class="p-6 flex justify-between items-start">
+            <div>
+              <h3 class="font-medium">{item.name}</h3>
+              {item.sku && <p class="text-sm text-gray-500">SKU: {item.sku}</p>}
+              <p class="text-sm text-gray-500">Qty: {item.quantity}</p>
+              {item.isDigital && (
+                <span class="badge-primary mt-2">Digital Product</span>
+              )}
+            </div>
+            <div class="text-right">
+              <p class="font-medium">{formatPrice(item.total)}</p>
+              <p class="text-sm text-gray-500">{formatPrice(item.price)} each</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Digital Downloads -->
+    {tokens.length > 0 && (
+      <div class="card p-6">
+        <h2 class="text-lg font-semibold mb-4">Digital Downloads</h2>
+        <div class="space-y-4">
+          {tokens.map((token) => (
+            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+              <div>
+                <p class="font-medium">Download Link</p>
+                <p class="text-sm text-gray-500">
+                  {token.downloadCount} / {token.maxDownloads || '∞'} downloads used
+                </p>
+                {token.expiresAt && (
+                  <p class="text-sm text-gray-500">
+                    Expires: {formatDate(token.expiresAt)}
+                  </p>
+                )}
+              </div>
+              <a href={`/api/downloads/${token.token}`} class="btn-primary btn-sm">
+                Download
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
+
+    <!-- Order Summary -->
+    <div class="grid md:grid-cols-2 gap-6">
+      {order.shippingAddress && (
+        <div class="card p-6">
+          <h2 class="text-lg font-semibold mb-4">Shipping Address</h2>
+          <address class="not-italic text-gray-600">
+            {order.shippingAddress.firstName} {order.shippingAddress.lastName}<br />
+            {order.shippingAddress.address1}<br />
+            {order.shippingAddress.address2 && <>{order.shippingAddress.address2}<br /></>}
+            {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}<br />
+            {order.shippingAddress.country}
+          </address>
+        </div>
+      )}
+
+      <div class="card p-6">
+        <h2 class="text-lg font-semibold mb-4">Order Summary</h2>
+        <dl class="space-y-2">
+          <div class="flex justify-between">
+            <dt class="text-gray-500">Subtotal</dt>
+            <dd>{formatPrice(order.subtotal)}</dd>
+          </div>
+          {order.shipping > 0 && (
+            <div class="flex justify-between">
+              <dt class="text-gray-500">Shipping</dt>
+              <dd>{formatPrice(order.shipping)}</dd>
+            </div>
+          )}
+          {order.tax > 0 && (
+            <div class="flex justify-between">
+              <dt class="text-gray-500">Tax</dt>
+              <dd>{formatPrice(order.tax)}</dd>
+            </div>
+          )}
+          {order.discount > 0 && (
+            <div class="flex justify-between text-green-600">
+              <dt>Discount</dt>
+              <dd>-{formatPrice(order.discount)}</dd>
+            </div>
+          )}
+          <hr />
+          <div class="flex justify-between font-semibold text-lg">
+            <dt>Total</dt>
+            <dd>{formatPrice(order.total)}</dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="flex justify-between">
+      <a href="/account/orders" class="btn-secondary">
+        &larr; Back to Orders
+      </a>
+      <a href="/products" class="btn-primary">Continue Shopping</a>
+    </div>
+  </div>
+</AccountLayout>

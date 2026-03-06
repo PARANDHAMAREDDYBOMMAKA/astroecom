@@ -1,0 +1,153 @@
+---
+import '@/styles/global.css';
+import RegisterForm from '@/components/RegisterForm.svelte';
+import Toast from '@/components/Toast.svelte';
+
+const redirectTo = Astro.url.searchParams.get('redirect') || '/dashboard';
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Account | EcomStore</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="min-h-screen flex">
+      <!-- Left Side - Branding -->
+      <div class="hidden lg:flex lg:w-1/2 bg-gray-900 relative overflow-hidden">
+        <!-- Background Image -->
+        <img
+          src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1200&h=1600&fit=crop"
+          alt="Shopping"
+          class="absolute inset-0 w-full h-full object-cover opacity-50"
+        />
+
+        <!-- Dark Overlay -->
+        <div class="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/70 to-gray-900/30"></div>
+
+        <!-- Overlay Content -->
+        <div class="relative z-10 flex flex-col justify-between p-12 text-white w-full">
+          <!-- Logo -->
+          <a href="/" class="text-2xl font-semibold tracking-tight hover:opacity-80 transition-opacity">
+            EcomStore
+          </a>
+
+          <!-- Quote -->
+          <div class="max-w-md">
+            <blockquote class="text-4xl font-serif italic leading-snug mb-6">
+              "Start your journey with us today."
+            </blockquote>
+            <p class="text-white/70 text-lg">
+              Create an account to unlock exclusive deals and track your orders.
+            </p>
+          </div>
+
+          <!-- Benefits -->
+          <div class="space-y-4">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <span class="text-white/80">Free shipping on your first order</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <span class="text-white/80">Exclusive member-only deals</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <span class="text-white/80">Easy order tracking</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Side - Form -->
+      <div class="flex-1 flex flex-col bg-white">
+        <!-- Mobile Header -->
+        <div class="lg:hidden flex items-center justify-between p-6 border-b border-gray-100">
+          <a href="/" class="text-xl font-semibold text-gray-900">EcomStore</a>
+          <a href="/" class="text-sm text-gray-500 hover:text-gray-900">Back to home</a>
+        </div>
+
+        <!-- Form Container -->
+        <div class="flex-1 flex items-center justify-center p-6 lg:p-8">
+          <div class="w-full max-w-lg">
+            <!-- Header -->
+            <div class="text-center mb-6">
+              <h1 class="text-2xl font-bold text-gray-900 mb-2">Create an account</h1>
+              <p class="text-gray-500 text-sm">Join us and start shopping today</p>
+            </div>
+
+            <!-- Social Signup - Side by side -->
+            <div class="grid grid-cols-2 gap-3 mb-6">
+              <button type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all">
+                <svg class="w-5 h-5" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <span class="text-gray-700 font-medium text-sm">Google</span>
+              </button>
+
+              <button type="button" class="flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-200 rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/>
+                </svg>
+                <span class="text-gray-700 font-medium text-sm">Apple</span>
+              </button>
+            </div>
+
+            <!-- Divider -->
+            <div class="relative mb-5">
+              <div class="absolute inset-0 flex items-center">
+                <div class="w-full border-t border-gray-200"></div>
+              </div>
+              <div class="relative flex justify-center text-xs">
+                <span class="px-3 bg-white text-gray-400">or register with email</span>
+              </div>
+            </div>
+
+            <!-- Register Form -->
+            <RegisterForm redirectTo={redirectTo} client:load />
+
+            <!-- Sign In Link -->
+            <p class="text-center mt-5 text-sm text-gray-600">
+              Already have an account?
+              <a href={`/auth/login?redirect=${encodeURIComponent(redirectTo)}`} class="text-gray-900 font-semibold hover:underline ml-1">
+                Sign in
+              </a>
+            </p>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="p-4 text-center text-xs text-gray-400">
+          By creating an account, you agree to our
+          <a href="/terms" class="text-gray-600 hover:underline">Terms of Service</a>
+          and
+          <a href="/privacy" class="text-gray-600 hover:underline">Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+
+    <Toast client:load />
+  </body>
+</html>

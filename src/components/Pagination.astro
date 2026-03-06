@@ -1,0 +1,114 @@
+---
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  baseUrl: string;
+}
+
+const { currentPage, totalPages, baseUrl } = Astro.props;
+
+const getPageUrl = (page: number) => {
+  const url = new URL(baseUrl, 'http://localhost');
+  url.searchParams.set('page', page.toString());
+  return url.pathname + url.search;
+};
+
+const pages: (number | 'ellipsis')[] = [];
+const maxVisible = 7;
+
+if (totalPages <= maxVisible) {
+  for (let i = 1; i <= totalPages; i++) {
+    pages.push(i);
+  }
+} else {
+  if (currentPage <= 4) {
+    for (let i = 1; i <= 5; i++) pages.push(i);
+    pages.push('ellipsis');
+    pages.push(totalPages);
+  } else if (currentPage >= totalPages - 3) {
+    pages.push(1);
+    pages.push('ellipsis');
+    for (let i = totalPages - 4; i <= totalPages; i++) pages.push(i);
+  } else {
+    pages.push(1);
+    pages.push('ellipsis');
+    for (let i = currentPage - 1; i <= currentPage + 1; i++) pages.push(i);
+    pages.push('ellipsis');
+    pages.push(totalPages);
+  }
+}
+---
+
+{totalPages > 1 && (
+  <nav aria-label="Pagination" class="flex justify-center items-center gap-1">
+    <!-- Previous -->
+    <a
+      href={currentPage > 1 ? getPageUrl(currentPage - 1) : undefined}
+      class:list={[
+        'flex items-center gap-1 px-3 py-2 rounded-lg transition-colors',
+        currentPage > 1
+          ? 'text-gray-600 hover:bg-gray-100'
+          : 'text-gray-300 pointer-events-none',
+      ]}
+      aria-disabled={currentPage === 1}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="2"
+        stroke="currentColor"
+        class="w-4 h-4"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+      </svg>
+      <span class="hidden sm:inline">Previous</span>
+    </a>
+
+    <!-- Page numbers -->
+    <div class="flex items-center gap-1">
+      {pages.map((page) =>
+        page === 'ellipsis' ? (
+          <span class="px-3 py-2 text-gray-400">...</span>
+        ) : (
+          <a
+            href={getPageUrl(page)}
+            class:list={[
+              'px-3 py-2 rounded-lg transition-colors min-w-[40px] text-center',
+              page === currentPage
+                ? 'bg-primary-600 text-white font-medium'
+                : 'text-gray-600 hover:bg-gray-100',
+            ]}
+            aria-current={page === currentPage ? 'page' : undefined}
+          >
+            {page}
+          </a>
+        )
+      )}
+    </div>
+
+    <!-- Next -->
+    <a
+      href={currentPage < totalPages ? getPageUrl(currentPage + 1) : undefined}
+      class:list={[
+        'flex items-center gap-1 px-3 py-2 rounded-lg transition-colors',
+        currentPage < totalPages
+          ? 'text-gray-600 hover:bg-gray-100'
+          : 'text-gray-300 pointer-events-none',
+      ]}
+      aria-disabled={currentPage === totalPages}
+    >
+      <span class="hidden sm:inline">Next</span>
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="2"
+        stroke="currentColor"
+        class="w-4 h-4"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+      </svg>
+    </a>
+  </nav>
+)}
