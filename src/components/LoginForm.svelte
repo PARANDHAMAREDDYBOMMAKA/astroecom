@@ -2,13 +2,17 @@
   import { auth } from '@/lib/stores/auth';
   import { toast } from '@/lib/stores/toast';
 
-  export let redirectTo: string = '/dashboard';
+  interface Props {
+    redirectTo?: string;
+  }
 
-  let email = '';
-  let password = '';
-  let loading = false;
-  let showPassword = false;
-  let errors: Record<string, string[]> = {};
+  let { redirectTo = '/dashboard' }: Props = $props();
+
+  let email = $state('');
+  let password = $state('');
+  let loading = $state(false);
+  let showPassword = $state(false);
+  let errors: Record<string, string[]> = $state({});
 
   async function handleSubmit(e: Event) {
     e.preventDefault();

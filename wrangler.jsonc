@@ -24,4 +24,7 @@
   "vars": {
     "SITE_URL": "https://ecom-8ip.pages.dev"
   }
+  // Set these secrets in Cloudflare Dashboard > Pages > Settings > Environment variables:
+  // - STRIPE_PUBLISHABLE_KEY
+  // - STRIPE_SECRET_KEY
 }

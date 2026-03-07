@@ -1,0 +1,77 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const faqs = [
+  {
+    question: "How do I track my order?",
+    answer: "Once your order ships, you'll receive an email with tracking information. You can also log into your account and view your order status in the 'My Orders' section."
+  },
+  {
+    question: "What payment methods do you accept?",
+    answer: "We accept all major credit cards (Visa, Mastercard, American Express), as well as Apple Pay and Google Pay for faster checkout."
+  },
+  {
+    question: "How long does shipping take?",
+    answer: "Standard shipping takes 5-7 business days. Express shipping (2-3 days) and next-day delivery options are also available at checkout."
+  },
+  {
+    question: "Can I change or cancel my order?",
+    answer: "You can modify or cancel your order within 1 hour of placing it. After that, orders enter our fulfillment process and cannot be changed."
+  },
+  {
+    question: "What is your return policy?",
+    answer: "We offer a 30-day return policy for unused items in their original packaging. Some exclusions apply for personalized or final sale items."
+  },
+  {
+    question: "Do you ship internationally?",
+    answer: "Yes, we ship to select international destinations. Shipping costs and delivery times vary by location. Import duties and taxes may apply."
+  },
+  {
+    question: "How do I contact customer support?",
+    answer: "You can reach our support team via email at support@ecomstore.com or through our contact page. We typically respond within 24 hours."
+  },
+  {
+    question: "Is my payment information secure?",
+    answer: "Yes, all payments are processed securely through Stripe with 256-bit SSL encryption. We never store your full credit card information."
+  }
+];
+---
+
+<BaseLayout title="FAQ">
+  <div class="bg-gray-900 text-white">
+    <div class="container-custom py-16">
+      <h1 class="text-4xl font-bold">FAQ</h1>
+      <p class="text-gray-400 mt-2">Frequently asked questions</p>
+    </div>
+  </div>
+
+  <div class="container-custom py-16">
+    <div class="max-w-3xl">
+      <div class="space-y-4">
+        {faqs.map((faq, index) => (
+          <details class="group bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <summary class="flex items-center justify-between p-6 cursor-pointer list-none">
+              <h3 class="font-semibold text-gray-900 pr-4">{faq.question}</h3>
+              <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+              </svg>
+            </summary>
+            <div class="px-6 pb-6">
+              <p class="text-gray-600">{faq.answer}</p>
+            </div>
+          </details>
+        ))}
+      </div>
+
+      <div class="mt-12 p-6 bg-gray-50 rounded-xl text-center">
+        <h3 class="font-semibold text-gray-900 mb-2">Still have questions?</h3>
+        <p class="text-gray-600 text-sm mb-4">
+          Can't find the answer you're looking for? Our support team is here to help.
+        </p>
+        <a href="/contact" class="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white font-medium rounded-xl hover:bg-gray-800 transition-colors">
+          Contact Support
+        </a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

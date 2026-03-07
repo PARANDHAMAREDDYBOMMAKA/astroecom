@@ -1,11 +1,16 @@
 <script lang="ts">
   import { toast } from '@/lib/stores/toast';
 
-  export let productId: string;
-  export let isInWishlist: boolean = false;
+  interface Props {
+    productId: string;
+    isInWishlist?: boolean;
+    variant?: 'card' | 'page';
+  }
 
-  let loading = false;
-  let inWishlist = isInWishlist;
+  let { productId, isInWishlist = false, variant = 'page' }: Props = $props();
+
+  let loading = $state(false);
+  let inWishlist = $state(isInWishlist);
 
   async function toggle() {
     loading = true;

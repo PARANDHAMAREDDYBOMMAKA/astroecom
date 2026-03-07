@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  let query = '';
-  let results: Array<{ id: string; name: string; slug: string; price: number; image?: string }> = [];
-  let isOpen = false;
-  let loading = false;
+  let query = $state('');
+  let results: Array<{ id: string; name: string; slug: string; price: number; image?: string }> = $state([]);
+  let isOpen = $state(false);
+  let loading = $state(false);
   let debounceTimer: ReturnType<typeof setTimeout>;
 
   async function search() {
@@ -70,16 +70,16 @@
       oninput={handleInput}
       onfocus={handleFocus}
       onblur={handleBlur}
-      placeholder="Search products..."
-      class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+      placeholder="What are you looking for?"
+      class="w-full pl-14 pr-6 py-5 bg-white/10 backdrop-blur-sm border-2 border-white/20 rounded-2xl text-white text-lg placeholder-white/40 focus:outline-none focus:border-white focus:bg-white/15 transition-all"
     />
     <svg
       xmlns="http://www.w3.org/2000/svg"
       fill="none"
       viewBox="0 0 24 24"
-      stroke-width="1.5"
+      stroke-width="2"
       stroke="currentColor"
-      class="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+      class="w-6 h-6 absolute left-5 top-1/2 -translate-y-1/2 text-white/50"
     >
       <path
         stroke-linecap="round"
@@ -88,35 +88,52 @@
       />
     </svg>
     {#if loading}
-      <div class="absolute right-3 top-1/2 -translate-y-1/2">
-        <div class="w-4 h-4 border-2 border-primary-600 border-t-transparent rounded-full animate-spin"></div>
+      <div class="absolute right-5 top-1/2 -translate-y-1/2">
+        <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
       </div>
+    {:else if query.length > 0}
+      <button
+        type="submit"
+        class="absolute right-4 top-1/2 -translate-y-1/2 px-4 py-2 bg-white text-gray-900 font-semibold rounded-xl hover:bg-gray-100 transition-colors"
+      >
+        Search
+      </button>
     {/if}
   </div>
 
   {#if isOpen && results.length > 0}
-    <div class="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border max-h-96 overflow-y-auto z-50">
-      {#each results as product}
-        <a
-          href={`/products/${product.slug}`}
-          class="flex items-center gap-4 p-3 hover:bg-gray-50 transition-colors"
-        >
-          <img
-            src={product.image || '/placeholder-product.jpg'}
-            alt={product.name}
-            class="w-12 h-12 object-cover rounded"
-          />
-          <div class="flex-1 min-w-0">
-            <p class="font-medium text-gray-900 truncate">{product.name}</p>
-            <p class="text-sm text-primary-600">{formatPrice(product.price)}</p>
-          </div>
-        </a>
-      {/each}
+    <div class="absolute top-full left-0 right-0 mt-4 bg-white rounded-2xl shadow-2xl border border-gray-100 max-h-96 overflow-y-auto z-50">
+      <div class="p-2">
+        {#each results as product}
+          <a
+            href={`/products/${product.slug}`}
+            class="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 transition-colors group"
+          >
+            <div class="w-14 h-14 bg-gray-100 rounded-xl overflow-hidden flex-shrink-0">
+              <img
+                src={product.image || '/placeholder-product.jpg'}
+                alt={product.name}
+                class="w-full h-full object-cover group-hover:scale-110 transition-transform"
+              />
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="font-semibold text-gray-900 truncate">{product.name}</p>
+              <p class="text-sm font-medium text-gray-900">{formatPrice(product.price)}</p>
+            </div>
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-300 group-hover:text-gray-900 group-hover:translate-x-1 transition-all" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+          </a>
+        {/each}
+      </div>
       <a
         href={`/products?search=${encodeURIComponent(query)}`}
-        class="block p-3 text-center text-primary-600 hover:bg-gray-50 border-t"
+        class="flex items-center justify-center gap-2 p-4 text-center font-semibold text-gray-900 hover:bg-gray-50 border-t border-gray-100 transition-colors"
       >
         View all results
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+        </svg>
       </a>
     </div>
   {/if}

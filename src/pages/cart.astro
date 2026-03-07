@@ -7,69 +7,121 @@ import CartDrawer from '@/components/CartDrawer.svelte';
 <BaseLayout title="Shopping Cart">
   <CartDrawer client:load />
 
-  <div class="container-custom py-8">
-    <Breadcrumb items={[{ label: 'Cart' }]} />
-
-    <h1 class="text-3xl font-bold mb-8">Shopping Cart</h1>
-
-    <div id="cart-content" class="grid lg:grid-cols-3 gap-8">
-      <!-- Cart Items -->
-      <div class="lg:col-span-2">
-        <div class="card">
-          <div id="cart-items" class="divide-y">
-            <!-- Items loaded via JavaScript -->
-          </div>
-
-          <div id="empty-cart" class="p-8 text-center hidden">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 mx-auto text-gray-300 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            <h2 class="text-xl font-semibold mb-2">Your cart is empty</h2>
-            <p class="text-gray-500 mb-6">Looks like you haven't added anything to your cart yet.</p>
-            <a href="/products" class="btn-primary">Continue Shopping</a>
-          </div>
-
-          <div id="loading-cart" class="p-8 text-center">
-            <div class="w-8 h-8 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
-            <p class="text-gray-500 mt-4">Loading cart...</p>
-          </div>
+  <div class="min-h-screen bg-gray-50">
+    <!-- Hero Header -->
+    <div class="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white">
+      <div class="container-custom py-10">
+        <Breadcrumb items={[{ label: 'Shopping Cart' }]} />
+        <div class="mt-4">
+          <h1 class="text-3xl lg:text-4xl font-bold">Shopping Cart</h1>
+          <p class="text-gray-400 mt-2">Review your items and checkout when ready</p>
         </div>
       </div>
+    </div>
 
-      <!-- Order Summary -->
-      <div class="lg:col-span-1">
-        <div class="card p-6 sticky top-24">
-          <h2 class="text-lg font-semibold mb-4">Order Summary</h2>
+    <div class="container-custom py-8">
+      <div id="cart-content" class="grid lg:grid-cols-3 gap-8">
+        <!-- Cart Items -->
+        <div class="lg:col-span-2">
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+              <h2 class="font-semibold text-gray-900">Cart Items</h2>
+              <span id="item-count" class="text-sm text-gray-500">0 items</span>
+            </div>
 
-          <div class="space-y-3 text-sm">
-            <div class="flex justify-between">
-              <span class="text-gray-600">Subtotal</span>
-              <span id="subtotal">$0.00</span>
+            <div id="cart-items" class="divide-y divide-gray-100">
+              <!-- Items loaded via JavaScript -->
             </div>
-            <div class="flex justify-between">
-              <span class="text-gray-600">Shipping</span>
-              <span id="shipping">Calculated at checkout</span>
+
+            <div id="empty-cart" class="p-12 text-center hidden">
+              <div class="w-20 h-20 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
+                </svg>
+              </div>
+              <h3 class="text-xl font-semibold text-gray-900 mb-2">Your cart is empty</h3>
+              <p class="text-gray-500 mb-6 max-w-sm mx-auto">Looks like you haven't added anything to your cart yet. Start shopping to fill it up!</p>
+              <a href="/products" class="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white font-medium rounded-xl hover:bg-gray-800 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                </svg>
+                Start Shopping
+              </a>
             </div>
-            <div class="flex justify-between">
-              <span class="text-gray-600">Tax</span>
-              <span id="tax">Calculated at checkout</span>
+
+            <div id="loading-cart" class="p-12 text-center">
+              <div class="w-10 h-10 border-3 border-gray-300 border-t-gray-900 rounded-full animate-spin mx-auto"></div>
+              <p class="text-gray-500 mt-4">Loading your cart...</p>
             </div>
           </div>
+        </div>
 
-          <hr class="my-4" />
+        <!-- Order Summary -->
+        <div class="lg:col-span-1">
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm sticky top-24 overflow-hidden">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-100">
+              <h2 class="font-semibold text-gray-900">Order Summary</h2>
+            </div>
 
-          <div class="flex justify-between font-semibold text-lg">
-            <span>Total</span>
-            <span id="total">$0.00</span>
+            <div class="p-6">
+              <div class="space-y-4">
+                <div class="flex justify-between text-sm">
+                  <span class="text-gray-600">Subtotal</span>
+                  <span id="subtotal" class="font-medium text-gray-900">$0.00</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                  <span class="text-gray-600">Shipping</span>
+                  <span id="shipping" class="text-gray-500">Calculated at checkout</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                  <span class="text-gray-600">Tax</span>
+                  <span id="tax" class="text-gray-500">Calculated at checkout</span>
+                </div>
+              </div>
+
+              <div class="border-t border-gray-100 my-5"></div>
+
+              <div class="flex justify-between items-center mb-6">
+                <span class="text-base font-semibold text-gray-900">Total</span>
+                <span id="total" class="text-2xl font-bold text-gray-900">$0.00</span>
+              </div>
+
+              <a href="/checkout" id="checkout-btn" class="flex items-center justify-center gap-2 w-full py-4 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                </svg>
+                Proceed to Checkout
+              </a>
+
+              <a href="/products" class="flex items-center justify-center gap-2 w-full py-3 mt-3 text-gray-600 font-medium border border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">
+                Continue Shopping
+              </a>
+
+              <!-- Trust Badges -->
+              <div class="mt-6 pt-6 border-t border-gray-100">
+                <div class="flex items-center justify-center gap-4 text-gray-400">
+                  <div class="flex items-center gap-1.5 text-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+                    </svg>
+                    Secure
+                  </div>
+                  <div class="flex items-center gap-1.5 text-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
+                    </svg>
+                    Free Shipping
+                  </div>
+                  <div class="flex items-center gap-1.5 text-xs">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                    </svg>
+                    Easy Returns
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
-
-          <a href="/checkout" id="checkout-btn" class="btn-primary w-full mt-6 text-center block">
-            Proceed to Checkout
-          </a>
-
-          <a href="/products" class="btn-secondary w-full mt-3 text-center block">
-            Continue Shopping
-          </a>
         </div>
       </div>
     </div>

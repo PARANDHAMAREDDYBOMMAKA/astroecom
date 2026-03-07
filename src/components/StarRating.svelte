@@ -1,11 +1,15 @@
 <script lang="ts">
-  export let rating: number = 0;
-  export let maxRating: number = 5;
-  export let interactive: boolean = false;
-  export let size: 'sm' | 'md' | 'lg' = 'md';
-  export let onRate: ((rating: number) => void) | undefined = undefined;
+  interface Props {
+    rating?: number;
+    maxRating?: number;
+    interactive?: boolean;
+    size?: 'sm' | 'md' | 'lg';
+    onRate?: (rating: number) => void;
+  }
 
-  let hoverRating = 0;
+  let { rating = 0, maxRating = 5, interactive = false, size = 'md', onRate }: Props = $props();
+
+  let hoverRating = $state(0);
 
   const sizeClasses = {
     sm: 'w-4 h-4',
@@ -29,7 +33,7 @@
     hoverRating = 0;
   }
 
-  $: displayRating = hoverRating || rating;
+  let displayRating = $derived(hoverRating || rating);
 </script>
 
 <div
@@ -56,7 +60,7 @@
         fill={filled ? 'currentColor' : 'none'}
         stroke="currentColor"
         stroke-width="1.5"
-        class="w-full h-full {filled ? 'text-yellow-400' : 'text-gray-300'}"
+        class="w-full h-full {filled ? 'text-amber-500' : 'text-gray-300'}"
       >
         <path
           stroke-linecap="round"

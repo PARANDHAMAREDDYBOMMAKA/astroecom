@@ -62,15 +62,17 @@ export async function POST(context: APIContext) {
     const cart = await getOrCreateCart(db, auth?.user.id || null, sessionId);
 
     // Check if item already in cart
-    const [existingItem] = await db
+    const existingItems = await db
       .select()
       .from(cartItems)
       .where(and(
         eq(cartItems.cartId, cart.id),
-        eq(cartItems.productId, productId),
-        variantId ? eq(cartItems.variantId, variantId) : eq(cartItems.variantId, '')
-      ))
-      .limit(1);
+        eq(cartItems.productId, productId)
+      ));
+
+    const existingItem = existingItems.find(item =>
+      variantId ? item.variantId === variantId : !item.variantId
+    );
 
     if (existingItem) {
       // Update quantity

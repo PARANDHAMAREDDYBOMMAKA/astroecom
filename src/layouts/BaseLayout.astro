@@ -11,6 +11,7 @@ interface Props {
   ogImage?: string;
   type?: 'website' | 'product' | 'article';
   noindex?: boolean;
+  showNewsletter?: boolean;
   product?: {
     price: number;
     currency?: string;
@@ -26,6 +27,7 @@ const {
   ogImage,
   type = 'website',
   noindex = false,
+  showNewsletter = true,
   product,
 } = Astro.props;
 ---
@@ -52,7 +54,7 @@ const {
     <!-- Preconnect to external resources -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet" />
 
     <!-- DNS Prefetch for common resources -->
     <link rel="dns-prefetch" href="https://js.stripe.com" />
@@ -62,7 +64,7 @@ const {
     <main class="flex-1">
       <slot />
     </main>
-    <Footer />
+    <Footer showNewsletter={showNewsletter} />
     <Toast client:load />
   </body>
 </html>

@@ -1,0 +1,212 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import ProductGrid from '@/components/ProductGrid.astro';
+import Pagination from '@/components/Pagination.astro';
+import { getDb } from '@/lib/db';
+import { products, productImages, categories } from '@/lib/db/schema';
+import { eq, and, gte, lte, desc, asc, sql } from 'drizzle-orm';
+
+const categorySlug = 'clothing';
+const categoryName = 'Clothing';
+
+const url = Astro.url;
+const page = parseInt(url.searchParams.get('page') || '1');
+const limit = 12;
+const minPrice = url.searchParams.get('minPrice');
+const maxPrice = url.searchParams.get('maxPrice');
+const sort = url.searchParams.get('sort') || 'newest';
+
+const db = getDb(Astro.locals.runtime.env.DB);
+const offset = (page - 1) * limit;
+
+// Get category
+const categoryData = await db
+  .select()
+  .from(categories)
+  .where(eq(categories.slug, categorySlug))
+  .limit(1);
+
+const category = categoryData[0];
+
+// Build conditions
+const conditions = [eq(products.isActive, true)];
+
+if (category) {
+  conditions.push(eq(products.categoryId, category.id));
+}
+
+if (minPrice) {
+  conditions.push(gte(products.price, parseFloat(minPrice)));
+}
+
+if (maxPrice) {
+  conditions.push(lte(products.price, parseFloat(maxPrice)));
+}
+
+// Get sort order
+let orderBy;
+switch (sort) {
+  case 'price-asc':
+    orderBy = asc(products.price);
+    break;
+  case 'price-desc':
+    orderBy = desc(products.price);
+    break;
+  case 'name-asc':
+    orderBy = asc(products.name);
+    break;
+  case 'name-desc':
+    orderBy = desc(products.name);
+    break;
+  default:
+    orderBy = desc(products.createdAt);
+}
+
+// Get products
+const productList = await db
+  .select({
+    id: products.id,
+    name: products.name,
+    slug: products.slug,
+    price: products.price,
+    compareAtPrice: products.compareAtPrice,
+    categoryId: products.categoryId,
+  })
+  .from(products)
+  .where(and(...conditions))
+  .orderBy(orderBy)
+  .limit(limit)
+  .offset(offset);
+
+// Get primary images
+const productIds = productList.map(p => p.id);
+const images = productIds.length > 0
+  ? await db
+      .select()
+      .from(productImages)
+      .where(and(
+        sql`${productImages.productId} IN ${productIds}`,
+        eq(productImages.isPrimary, true)
+      ))
+  : [];
+
+// Count total
+const countResult = await db
+  .select({ count: sql<number>`count(*)` })
+  .from(products)
+  .where(and(...conditions));
+
+const total = countResult[0]?.count || 0;
+const totalPages = Math.ceil(total / limit);
+
+// Combine data
+const productsWithImages = productList.map(product => {
+  const image = images.find(img => img.productId === product.id);
+  return {
+    ...product,
+    image: image?.url || null,
+    category: categoryName,
+  };
+});
+---
+
+<BaseLayout title={categoryName}>
+  <div class="min-h-screen bg-gray-50">
+    <!-- Hero Header -->
+    <div class="bg-linear-to-br from-gray-900 via-gray-800 to-gray-900 text-white relative overflow-hidden">
+      <!-- Decorative elements -->
+      <div class="absolute top-0 right-0 w-96 h-96 bg-yellow-400 rounded-full blur-3xl opacity-10 -translate-y-1/2 translate-x-1/2"></div>
+      <div class="absolute bottom-0 left-0 w-64 h-64 bg-yellow-400 rounded-full blur-3xl opacity-5 translate-y-1/2 -translate-x-1/2"></div>
+
+      <div class="container-custom py-12 lg:py-16 relative">
+        <Breadcrumb items={[
+          { label: 'Categories', href: '/products' },
+          { label: categoryName }
+        ]} />
+        <div class="mt-6 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+          <div>
+            <div class="flex items-center gap-4 mb-4">
+              <div class="w-14 h-14 bg-yellow-400 rounded-2xl flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                </svg>
+              </div>
+              <h1 class="text-4xl lg:text-5xl font-bold">{categoryName}</h1>
+            </div>
+            <p class="text-gray-400 text-lg max-w-xl">Explore our curated collection of fashion essentials. From casual wear to formal attire.</p>
+          </div>
+          <div class="flex items-center gap-4">
+            <span class="px-5 py-2.5 bg-white/10 backdrop-blur-sm rounded-xl text-sm font-semibold border border-white/10">
+              {total} Products
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-custom py-10">
+      <!-- Sort & Filter Bar -->
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-8">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <a href="/products" class="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-900 transition-colors">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+              </svg>
+              All Products
+            </a>
+            <span class="text-gray-300">|</span>
+            <span class="text-sm text-gray-500">Showing <span class="font-medium text-gray-900">{productsWithImages.length}</span> of {total}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="text-sm text-gray-500">Sort by:</span>
+            <select
+              class="text-sm font-medium text-gray-900 bg-gray-100 border-0 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-yellow-400 cursor-pointer"
+              onchange={`window.location.href = '?sort=' + this.value${minPrice ? `+ '&minPrice=${minPrice}'` : ''}${maxPrice ? `+ '&maxPrice=${maxPrice}'` : ''}`}
+            >
+              <option value="newest" selected={sort === 'newest'}>Newest</option>
+              <option value="price-asc" selected={sort === 'price-asc'}>Price: Low to High</option>
+              <option value="price-desc" selected={sort === 'price-desc'}>Price: High to Low</option>
+              <option value="name-asc" selected={sort === 'name-asc'}>Name: A-Z</option>
+              <option value="name-desc" selected={sort === 'name-desc'}>Name: Z-A</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Products Grid -->
+      {productsWithImages.length > 0 ? (
+        <>
+          <ProductGrid products={productsWithImages} />
+
+          {totalPages > 1 && (
+            <div class="mt-10 flex justify-center">
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                baseUrl={url.pathname + url.search}
+              />
+            </div>
+          )}
+        </>
+      ) : (
+        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
+          <div class="w-20 h-20 bg-yellow-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-2">No clothing found</h3>
+          <p class="text-gray-500 mb-8 max-w-sm mx-auto">We're currently updating our clothing collection. Check back soon!</p>
+          <a href="/products" class="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            </svg>
+            Browse All Products
+          </a>
+        </div>
+      )}
+    </div>
+  </div>
+</BaseLayout>

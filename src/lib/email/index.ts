@@ -166,6 +166,67 @@ export function passwordResetEmail(resetUrl: string): string {
   `;
 }
 
+export function shippingUpdateEmail(order: {
+  orderNumber: string;
+  customerName: string;
+  trackingNumber: string;
+  carrier?: string;
+  estimatedDelivery?: string;
+  trackingUrl?: string;
+}): string {
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Order Has Shipped</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f3f4f6;">
+  <div style="background-color: #111827; padding: 32px; border-radius: 16px 16px 0 0; text-align: center;">
+    <h1 style="color: white; margin: 0; font-size: 24px;">Your Order is On Its Way!</h1>
+  </div>
+
+  <div style="background-color: white; padding: 32px; border-radius: 0 0 16px 16px;">
+    <p style="color: #374151; margin: 0 0 24px;">Hi ${order.customerName},</p>
+    <p style="color: #6b7280; margin: 0 0 24px;">
+      Great news! Your order <strong>${order.orderNumber}</strong> has been shipped and is on its way to you.
+    </p>
+
+    <div style="background-color: #f9fafb; padding: 20px; border-radius: 12px; margin-bottom: 24px;">
+      ${order.carrier ? `
+      <div style="margin-bottom: 12px;">
+        <p style="color: #6b7280; margin: 0 0 4px; font-size: 12px; text-transform: uppercase;">Carrier</p>
+        <p style="color: #111827; margin: 0; font-weight: 600;">${order.carrier}</p>
+      </div>
+      ` : ''}
+      <div style="margin-bottom: 12px;">
+        <p style="color: #6b7280; margin: 0 0 4px; font-size: 12px; text-transform: uppercase;">Tracking Number</p>
+        <p style="color: #111827; margin: 0; font-weight: 600; font-family: monospace;">${order.trackingNumber}</p>
+      </div>
+      ${order.estimatedDelivery ? `
+      <div>
+        <p style="color: #6b7280; margin: 0 0 4px; font-size: 12px; text-transform: uppercase;">Estimated Delivery</p>
+        <p style="color: #111827; margin: 0; font-weight: 600;">${order.estimatedDelivery}</p>
+      </div>
+      ` : ''}
+    </div>
+
+    <div style="text-align: center;">
+      <a href="${order.trackingUrl || '#'}" style="display: inline-block; background-color: #111827; color: white; padding: 14px 32px; border-radius: 12px; text-decoration: none; font-weight: 600;">
+        Track Your Package
+      </a>
+    </div>
+  </div>
+
+  <p style="text-align: center; color: #9ca3af; font-size: 12px; margin-top: 24px;">
+    &copy; ${new Date().getFullYear()} EcomStore. All rights reserved.
+  </p>
+</body>
+</html>
+  `;
+}
+
 export function welcomeEmail(name: string): string {
   return `
 <!DOCTYPE html>

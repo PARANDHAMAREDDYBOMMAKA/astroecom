@@ -1,8 +1,8 @@
 ---
 import AccountLayout from '@/layouts/AccountLayout.astro';
 import { getDb } from '@/lib/db';
-import { orders, orderItems, downloadTokens } from '@/lib/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { orders, orderItems, downloadTokens, productImages } from '@/lib/db/schema';
+import { eq, and, sql } from 'drizzle-orm';
 import { getUser } from '@/lib/auth/middleware';
 
 const auth = await getUser(Astro);
@@ -34,6 +34,23 @@ const items = await db
   .from(orderItems)
   .where(eq(orderItems.orderId, order.id));
 
+// Get product images
+const productIds = items.map(item => item.productId).filter(Boolean);
+const images = productIds.length > 0
+  ? await db
+      .select()
+      .from(productImages)
+      .where(and(
+        sql`${productImages.productId} IN ${productIds}`,
+        eq(productImages.isPrimary, true)
+      ))
+  : [];
+
+const itemsWithImages = items.map(item => ({
+  ...item,
+  image: images.find(img => img.productId === item.productId)?.url || null,
+}));
+
 // Get download tokens for digital items
 const digitalItems = items.filter(i => i.isDigital);
 const tokens = digitalItems.length > 0
@@ -55,158 +72,169 @@ const formatDate = (date: Date) => {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
   }).format(new Date(date));
+};
+
+// Parse shipping address JSON
+const shippingAddress = order.shippingAddress ? JSON.parse(order.shippingAddress) : null;
+
+const statusConfig: Record<string, string> = {
+  pending: 'bg-gray-100 text-gray-700',
+  processing: 'bg-blue-100 text-blue-700',
+  shipped: 'bg-purple-100 text-purple-700',
+  delivered: 'bg-green-100 text-green-700',
+  cancelled: 'bg-red-100 text-red-700',
+};
+
+const paymentConfig: Record<string, string> = {
+  paid: 'bg-green-100 text-green-700',
+  pending: 'bg-gray-100 text-gray-700',
+  failed: 'bg-red-100 text-red-700',
 };
 ---
 
 <AccountLayout title={`Order ${order.orderNumber}`}>
-  <div class="space-y-6">
-    <!-- Order Header -->
-    <div class="card p-6">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <p class="text-sm text-gray-500">Order Number</p>
-          <h1 class="text-xl font-mono font-semibold">{order.orderNumber}</h1>
-          <p class="text-sm text-gray-500 mt-1">Placed on {formatDate(order.createdAt)}</p>
-        </div>
-        <div class="flex gap-2">
-          <span class:list={[
-            'badge',
-            order.status === 'delivered' && 'badge-success',
-            order.status === 'processing' && 'badge-primary',
-            order.status === 'shipped' && 'badge-warning',
-            order.status === 'pending' && 'bg-gray-100 text-gray-800',
-            order.status === 'cancelled' && 'badge-danger',
-          ]}>
-            {order.status}
-          </span>
-          <span class:list={[
-            'badge',
-            order.paymentStatus === 'paid' && 'badge-success',
-            order.paymentStatus === 'pending' && 'badge-warning',
-            order.paymentStatus === 'failed' && 'badge-danger',
-          ]}>
-            {order.paymentStatus}
-          </span>
-        </div>
-      </div>
+  <!-- Back Link -->
+  <a href="/account/orders" class="inline-flex items-center gap-2 text-gray-500 hover:text-gray-900 mb-6 transition-colors">
+    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+    </svg>
+    Back to Orders
+  </a>
 
-      {order.trackingNumber && (
-        <div class="mt-4 p-4 bg-gray-50 rounded-lg">
-          <p class="text-sm text-gray-500">Tracking Number</p>
-          <p class="font-mono">{order.trackingNumber}</p>
-        </div>
-      )}
+  <!-- Order Header -->
+  <div class="bg-gray-900 rounded-2xl p-6 mb-8 text-white">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div>
+        <p class="text-gray-400 text-sm">Order Number</p>
+        <h1 class="text-2xl font-bold font-mono mt-1">{order.orderNumber}</h1>
+        <p class="text-gray-400 text-sm mt-2">{formatDate(order.createdAt)}</p>
+      </div>
+      <div class="flex gap-2">
+        <span class={`px-3 py-1.5 rounded-full text-xs font-semibold capitalize ${statusConfig[order.status] || statusConfig.pending}`}>
+          {order.status}
+        </span>
+        <span class={`px-3 py-1.5 rounded-full text-xs font-semibold capitalize ${paymentConfig[order.paymentStatus] || paymentConfig.pending}`}>
+          {order.paymentStatus}
+        </span>
+      </div>
     </div>
+  </div>
 
-    <!-- Order Items -->
-    <div class="card">
-      <div class="p-6 border-b">
-        <h2 class="text-lg font-semibold">Order Items</h2>
-      </div>
-      <div class="divide-y">
-        {items.map((item) => (
-          <div class="p-6 flex justify-between items-start">
+  <!-- Order Items -->
+  <div class="mb-8">
+    <h2 class="text-lg font-semibold text-gray-900 mb-4">Items ({items.length})</h2>
+    <div class="space-y-3">
+      {itemsWithImages.map((item) => (
+        <div class="bg-white rounded-xl border border-gray-100 p-4 flex gap-4">
+          <img
+            src={item.image || '/placeholder-product.jpg'}
+            alt={item.name}
+            class="w-20 h-20 object-cover rounded-lg bg-gray-100 flex-shrink-0"
+          />
+          <div class="flex-1 min-w-0">
+            <h3 class="font-semibold text-gray-900">{item.name}</h3>
+            {item.sku && <p class="text-xs text-gray-500 mt-0.5">SKU: {item.sku}</p>}
+            <div class="flex items-center gap-3 mt-2 text-sm text-gray-600">
+              <span>Qty: {item.quantity}</span>
+              <span>·</span>
+              <span>{formatPrice(item.price)} each</span>
+            </div>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <p class="text-lg font-bold text-gray-900">{formatPrice(item.total)}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <!-- Digital Downloads -->
+  {tokens.length > 0 && (
+    <div class="mb-8">
+      <h2 class="text-lg font-semibold text-gray-900 mb-4">Digital Downloads</h2>
+      <div class="space-y-3">
+        {tokens.map((token) => (
+          <div class="bg-blue-50 rounded-xl border border-blue-100 p-4 flex items-center justify-between">
             <div>
-              <h3 class="font-medium">{item.name}</h3>
-              {item.sku && <p class="text-sm text-gray-500">SKU: {item.sku}</p>}
-              <p class="text-sm text-gray-500">Qty: {item.quantity}</p>
-              {item.isDigital && (
-                <span class="badge-primary mt-2">Digital Product</span>
-              )}
+              <p class="font-medium text-gray-900">Download Available</p>
+              <p class="text-sm text-gray-600 mt-1">
+                {token.downloadCount} / {token.maxDownloads || '∞'} downloads used
+              </p>
             </div>
-            <div class="text-right">
-              <p class="font-medium">{formatPrice(item.total)}</p>
-              <p class="text-sm text-gray-500">{formatPrice(item.price)} each</p>
-            </div>
+            <a
+              href={`/api/downloads/${token.token}`}
+              class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors text-sm"
+            >
+              Download
+            </a>
           </div>
         ))}
       </div>
     </div>
+  )}
 
-    <!-- Digital Downloads -->
-    {tokens.length > 0 && (
-      <div class="card p-6">
-        <h2 class="text-lg font-semibold mb-4">Digital Downloads</h2>
-        <div class="space-y-4">
-          {tokens.map((token) => (
-            <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-              <div>
-                <p class="font-medium">Download Link</p>
-                <p class="text-sm text-gray-500">
-                  {token.downloadCount} / {token.maxDownloads || '∞'} downloads used
-                </p>
-                {token.expiresAt && (
-                  <p class="text-sm text-gray-500">
-                    Expires: {formatDate(token.expiresAt)}
-                  </p>
-                )}
-              </div>
-              <a href={`/api/downloads/${token.token}`} class="btn-primary btn-sm">
-                Download
-              </a>
-            </div>
-          ))}
-        </div>
+  <!-- Two Column Grid for Address & Summary -->
+  <div class="grid md:grid-cols-2 gap-6 mb-8">
+    <!-- Shipping Address -->
+    {shippingAddress && (
+      <div class="bg-white rounded-xl border border-gray-100 p-5">
+        <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Shipping Address</h2>
+        <address class="not-italic text-gray-900 space-y-1">
+          <p class="font-semibold">{shippingAddress.firstName} {shippingAddress.lastName}</p>
+          <p class="text-gray-600">{shippingAddress.address || shippingAddress.address1}</p>
+          {shippingAddress.address2 && <p class="text-gray-600">{shippingAddress.address2}</p>}
+          <p class="text-gray-600">{shippingAddress.city}, {shippingAddress.state} {shippingAddress.zip || shippingAddress.postalCode}</p>
+          {shippingAddress.phone && <p class="text-gray-600 mt-2">{shippingAddress.phone}</p>}
+        </address>
       </div>
     )}
 
     <!-- Order Summary -->
-    <div class="grid md:grid-cols-2 gap-6">
-      {order.shippingAddress && (
-        <div class="card p-6">
-          <h2 class="text-lg font-semibold mb-4">Shipping Address</h2>
-          <address class="not-italic text-gray-600">
-            {order.shippingAddress.firstName} {order.shippingAddress.lastName}<br />
-            {order.shippingAddress.address1}<br />
-            {order.shippingAddress.address2 && <>{order.shippingAddress.address2}<br /></>}
-            {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.postalCode}<br />
-            {order.shippingAddress.country}
-          </address>
+    <div class="bg-white rounded-xl border border-gray-100 p-5">
+      <h2 class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Order Summary</h2>
+      <dl class="space-y-2 text-sm">
+        <div class="flex justify-between">
+          <dt class="text-gray-600">Subtotal</dt>
+          <dd class="font-medium text-gray-900">{formatPrice(order.subtotal)}</dd>
         </div>
-      )}
-
-      <div class="card p-6">
-        <h2 class="text-lg font-semibold mb-4">Order Summary</h2>
-        <dl class="space-y-2">
-          <div class="flex justify-between">
-            <dt class="text-gray-500">Subtotal</dt>
-            <dd>{formatPrice(order.subtotal)}</dd>
+        <div class="flex justify-between">
+          <dt class="text-gray-600">Shipping</dt>
+          <dd class={`font-medium ${order.shipping === 0 ? 'text-green-600' : 'text-gray-900'}`}>
+            {order.shipping === 0 ? 'Free' : formatPrice(order.shipping)}
+          </dd>
+        </div>
+        <div class="flex justify-between">
+          <dt class="text-gray-600">Tax</dt>
+          <dd class="font-medium text-gray-900">{formatPrice(order.tax)}</dd>
+        </div>
+        {order.discount > 0 && (
+          <div class="flex justify-between text-green-600">
+            <dt>Discount</dt>
+            <dd class="font-medium">-{formatPrice(order.discount)}</dd>
           </div>
-          {order.shipping > 0 && (
-            <div class="flex justify-between">
-              <dt class="text-gray-500">Shipping</dt>
-              <dd>{formatPrice(order.shipping)}</dd>
-            </div>
-          )}
-          {order.tax > 0 && (
-            <div class="flex justify-between">
-              <dt class="text-gray-500">Tax</dt>
-              <dd>{formatPrice(order.tax)}</dd>
-            </div>
-          )}
-          {order.discount > 0 && (
-            <div class="flex justify-between text-green-600">
-              <dt>Discount</dt>
-              <dd>-{formatPrice(order.discount)}</dd>
-            </div>
-          )}
-          <hr />
-          <div class="flex justify-between font-semibold text-lg">
-            <dt>Total</dt>
-            <dd>{formatPrice(order.total)}</dd>
-          </div>
-        </dl>
-      </div>
+        )}
+        <div class="border-t border-gray-100 pt-3 mt-3 flex justify-between">
+          <dt class="text-base font-semibold text-gray-900">Total</dt>
+          <dd class="text-xl font-bold text-gray-900">{formatPrice(order.total)}</dd>
+        </div>
+      </dl>
     </div>
+  </div>
 
-    <div class="flex justify-between">
-      <a href="/account/orders" class="btn-secondary">
-        &larr; Back to Orders
-      </a>
-      <a href="/products" class="btn-primary">Continue Shopping</a>
-    </div>
+  <!-- Actions -->
+  <div class="flex flex-col sm:flex-row gap-3">
+    <a
+      href="/products"
+      class="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-colors"
+    >
+      Continue Shopping
+    </a>
+    <a
+      href="/account/orders"
+      class="flex-1 flex items-center justify-center gap-2 py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-colors"
+    >
+      View All Orders
+    </a>
   </div>
 </AccountLayout>

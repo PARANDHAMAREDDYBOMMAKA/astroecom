@@ -140,40 +140,103 @@ const title = search
 ---
 
 <BaseLayout title={title}>
-  <div class="container-custom py-8">
-    <Breadcrumb items={[{ label: 'Products' }]} />
-
-    <div class="flex flex-col lg:flex-row gap-8">
-      <!-- Filters Sidebar -->
-      <div class="lg:w-64 flex-shrink-0">
-        <ProductFilters
-          categories={allCategories}
-          selectedCategory={category}
-          minPrice={minPrice ? parseFloat(minPrice) : undefined}
-          maxPrice={maxPrice ? parseFloat(maxPrice) : undefined}
-          sortBy={sort}
-          client:load
-        />
+  <div class="min-h-screen bg-gray-50">
+    <!-- Hero Header -->
+    <div class="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 text-white">
+      <div class="container-custom py-10 lg:py-14">
+        <Breadcrumb items={[{ label: 'Products' }]} />
+        <div class="mt-4 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div>
+            <h1 class="text-3xl lg:text-4xl font-bold mb-2">{title}</h1>
+            <p class="text-gray-400">Discover our curated collection of premium products</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="px-4 py-2 bg-white/10 backdrop-blur-sm rounded-lg text-sm font-medium">
+              {total} Products
+            </span>
+          </div>
+        </div>
       </div>
+    </div>
 
-      <!-- Products -->
-      <div class="flex-1">
-        <div class="flex items-center justify-between mb-6">
-          <h1 class="text-2xl font-bold">{title}</h1>
-          <p class="text-gray-500">{total} products</p>
+    <div class="container-custom py-8">
+      <div class="flex flex-col lg:flex-row gap-8">
+        <!-- Filters Sidebar -->
+        <div class="lg:w-72 flex-shrink-0">
+          <div class="sticky top-24">
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="font-semibold text-gray-900">Filters</h2>
+                <a href="/products" class="text-sm text-gray-500 hover:text-gray-700">Clear all</a>
+              </div>
+              <ProductFilters
+                categories={allCategories}
+                selectedCategory={category}
+                minPrice={minPrice ? parseFloat(minPrice) : undefined}
+                maxPrice={maxPrice ? parseFloat(maxPrice) : undefined}
+                sortBy={sort}
+                client:load
+              />
+            </div>
+          </div>
         </div>
 
-        <ProductGrid products={productsWithImages} />
-
-        {totalPages > 1 && (
-          <div class="mt-8">
-            <Pagination
-              currentPage={page}
-              totalPages={totalPages}
-              baseUrl={url.pathname + url.search}
-            />
+        <!-- Products Grid -->
+        <div class="flex-1">
+          <!-- Sort & View Options -->
+          <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div class="flex items-center gap-2">
+                <span class="text-sm text-gray-500">Showing</span>
+                <span class="text-sm font-medium text-gray-900">{productsWithImages.length}</span>
+                <span class="text-sm text-gray-500">of {total} results</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-sm text-gray-500">Sort by:</span>
+                <select
+                  class="text-sm font-medium text-gray-900 bg-gray-100 border-0 rounded-lg px-3 py-2 focus:ring-2 focus:ring-gray-900"
+                  onchange="window.location.href = '?sort=' + this.value"
+                >
+                  <option value="newest" selected={sort === 'newest'}>Newest</option>
+                  <option value="price-asc" selected={sort === 'price-asc'}>Price: Low to High</option>
+                  <option value="price-desc" selected={sort === 'price-desc'}>Price: High to Low</option>
+                  <option value="name-asc" selected={sort === 'name-asc'}>Name: A-Z</option>
+                  <option value="name-desc" selected={sort === 'name-desc'}>Name: Z-A</option>
+                </select>
+              </div>
+            </div>
           </div>
-        )}
+
+          <!-- Products -->
+          {productsWithImages.length > 0 ? (
+            <>
+              <ProductGrid products={productsWithImages} />
+
+              {totalPages > 1 && (
+                <div class="mt-8 flex justify-center">
+                  <Pagination
+                    currentPage={page}
+                    totalPages={totalPages}
+                    baseUrl={url.pathname + url.search}
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-16 text-center">
+              <div class="w-20 h-20 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-5">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
+              </div>
+              <h3 class="text-xl font-semibold text-gray-900 mb-2">No products found</h3>
+              <p class="text-gray-500 mb-6 max-w-sm mx-auto">Try adjusting your filters or search terms to find what you're looking for.</p>
+              <a href="/products" class="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white font-medium rounded-xl hover:bg-gray-800 transition-colors">
+                Clear Filters
+              </a>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   </div>

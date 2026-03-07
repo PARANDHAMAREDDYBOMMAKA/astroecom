@@ -1,0 +1,106 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Breadcrumb from '@/components/Breadcrumb.astro';
+import { getDb } from '@/lib/db';
+import { categories, products } from '@/lib/db/schema';
+import { eq, sql } from 'drizzle-orm';
+
+const db = getDb(Astro.locals.runtime.env.DB);
+
+const allCategories = await db
+  .select({
+    id: categories.id,
+    name: categories.name,
+    slug: categories.slug,
+    description: categories.description,
+    image: categories.image,
+  })
+  .from(categories)
+  .where(eq(categories.isActive, true))
+  .orderBy(categories.sortOrder);
+
+const categoryProductCounts = await db
+  .select({
+    categoryId: products.categoryId,
+    count: sql<number>`count(*)`,
+  })
+  .from(products)
+  .where(eq(products.isActive, true))
+  .groupBy(products.categoryId);
+
+const categoriesWithCounts = allCategories.map(cat => ({
+  ...cat,
+  productCount: categoryProductCounts.find(c => c.categoryId === cat.id)?.count || 0,
+}));
+
+const categoryImages: Record<string, string> = {
+  electronics: 'https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600&h=800&fit=crop',
+  clothing: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=600&h=800&fit=crop',
+  home: 'https://images.unsplash.com/photo-1556228453-efd6c1ff04f6?w=600&h=800&fit=crop',
+};
+---
+
+<BaseLayout title="Categories">
+  <div class="min-h-screen bg-gray-50">
+    <div class="bg-linear-to-br from-gray-900 via-gray-800 to-gray-900 text-white relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-96 h-96 bg-yellow-400 rounded-full blur-3xl opacity-10 -translate-y-1/2 translate-x-1/2"></div>
+      <div class="absolute bottom-0 left-0 w-64 h-64 bg-yellow-400 rounded-full blur-3xl opacity-5 translate-y-1/2 -translate-x-1/2"></div>
+
+      <div class="container-custom py-12 lg:py-16 relative">
+        <Breadcrumb items={[{ label: 'Categories' }]} />
+        <div class="mt-6">
+          <h1 class="text-4xl lg:text-5xl font-bold mb-4">Shop by Category</h1>
+          <p class="text-gray-400 text-lg max-w-xl">Browse our curated collections and find exactly what you're looking for.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="container-custom py-12">
+      {categoriesWithCounts.length > 0 ? (
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {categoriesWithCounts.map((category) => (
+            <a
+              href={`/categories/${category.slug}`}
+              class="group relative aspect-4/5 rounded-3xl overflow-hidden shadow-lg hover:shadow-2xl transition-shadow"
+            >
+              <img
+                src={category.image || categoryImages[category.slug] || 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600&h=800&fit=crop'}
+                alt={category.name}
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div class="absolute inset-0 bg-linear-to-t from-black/80 via-black/30 to-transparent"></div>
+              <div class="absolute bottom-0 left-0 right-0 p-8">
+                <div class="flex items-center gap-3 mb-3">
+                  <span class="px-3 py-1 bg-yellow-400 text-black text-xs font-semibold rounded-full">
+                    {category.productCount} Products
+                  </span>
+                </div>
+                <h2 class="text-2xl lg:text-3xl font-bold text-white mb-2">{category.name}</h2>
+                <p class="text-white/70 text-sm line-clamp-2">{category.description || `Explore our ${category.name.toLowerCase()} collection`}</p>
+                <div class="mt-4 flex items-center gap-2 text-yellow-400 font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span>Browse Collection</span>
+                  <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                  </svg>
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <div class="text-center py-20">
+          <div class="w-20 h-20 bg-yellow-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <svg class="w-10 h-10 text-yellow-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 7.125C2.25 6.504 2.754 6 3.375 6h6c.621 0 1.125.504 1.125 1.125v3.75c0 .621-.504 1.125-1.125 1.125h-6a1.125 1.125 0 0 1-1.125-1.125v-3.75ZM14.25 8.625c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v8.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 0 1-1.125-1.125v-8.25ZM3.75 16.125c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v2.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 0 1-1.125-1.125v-2.25Z" />
+            </svg>
+          </div>
+          <h3 class="text-2xl font-bold text-gray-900 mb-3">No categories yet</h3>
+          <p class="text-gray-500 mb-8 max-w-md mx-auto">Categories will appear here once products are added to the store.</p>
+          <a href="/products" class="inline-flex items-center gap-2 px-6 py-3 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-colors">
+            Browse All Products
+          </a>
+        </div>
+      )}
+    </div>
+  </div>
+</BaseLayout>

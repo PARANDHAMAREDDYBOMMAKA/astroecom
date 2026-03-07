@@ -1,11 +1,15 @@
 <script lang="ts">
-  export let images: Array<{ url: string; alt?: string }> = [];
+  interface Props {
+    images?: Array<{ url: string; alt?: string }>;
+  }
 
-  let currentIndex = 0;
-  let isZoomed = false;
-  let zoomPosition = { x: 50, y: 50 };
+  let { images = [] }: Props = $props();
 
-  $: currentImage = images[currentIndex] || { url: '/placeholder-product.jpg', alt: 'Product' };
+  let currentIndex = $state(0);
+  let isZoomed = $state(false);
+  let zoomPosition = $state({ x: 50, y: 50 });
+
+  let currentImage = $derived(images[currentIndex] || { url: '/placeholder-product.jpg', alt: 'Product' });
 
   function selectImage(index: number) {
     currentIndex = index;

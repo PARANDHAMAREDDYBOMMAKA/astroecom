@@ -19,7 +19,6 @@ export async function POST(context: APIContext) {
       });
     }
 
-    // Validate file type
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     if (!allowedTypes.includes(file.type)) {
       return new Response(JSON.stringify({ error: 'Invalid file type. Only images are allowed.' }), {
@@ -28,7 +27,6 @@ export async function POST(context: APIContext) {
       });
     }
 
-    // Validate file size (max 10MB)
     const maxSize = 10 * 1024 * 1024;
     if (file.size > maxSize) {
       return new Response(JSON.stringify({ error: 'File too large. Maximum size is 10MB.' }), {
@@ -46,8 +44,6 @@ export async function POST(context: APIContext) {
       },
     });
 
-    // For public access, you would return the public URL
-    // For now, we return the key which can be used with R2
     const publicUrl = `https://${context.locals.runtime.env.R2_BUCKET_NAME}.r2.cloudflarestorage.com/${key}`;
 
     return new Response(JSON.stringify({

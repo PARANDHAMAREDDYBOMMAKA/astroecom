@@ -1,0 +1,74 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Returns & Refunds">
+  <div class="bg-gray-900 text-white">
+    <div class="container-custom py-16">
+      <h1 class="text-4xl font-bold">Returns & Refunds</h1>
+      <p class="text-gray-400 mt-2">Our hassle-free return policy</p>
+    </div>
+  </div>
+
+  <div class="container-custom py-16">
+    <div class="max-w-3xl">
+      <div class="bg-green-50 border border-green-200 rounded-xl p-6 mb-8">
+        <div class="flex items-center gap-3">
+          <svg class="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          <p class="font-semibold text-green-800">30-Day Money Back Guarantee</p>
+        </div>
+      </div>
+
+      <h2 class="text-2xl font-bold text-gray-900 mb-6">Return Policy</h2>
+      <div class="prose text-gray-600 mb-8">
+        <p class="mb-4">
+          We want you to be completely satisfied with your purchase. If you're not happy with your order, you can return it within 30 days for a full refund.
+        </p>
+        <p class="mb-4">
+          Items must be unused, in their original packaging, and in the same condition you received them. Some items like personalized products or final sale items may not be eligible for return.
+        </p>
+      </div>
+
+      <h2 class="text-2xl font-bold text-gray-900 mb-6">How to Return</h2>
+      <div class="space-y-4 mb-8">
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-gray-900 text-white rounded-full flex items-center justify-center flex-shrink-0 font-semibold">1</div>
+          <div>
+            <h3 class="font-semibold text-gray-900">Start Your Return</h3>
+            <p class="text-gray-600 text-sm">Log into your account and go to your order history to initiate a return.</p>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-gray-900 text-white rounded-full flex items-center justify-center flex-shrink-0 font-semibold">2</div>
+          <div>
+            <h3 class="font-semibold text-gray-900">Pack Your Items</h3>
+            <p class="text-gray-600 text-sm">Securely pack the items in their original packaging if possible.</p>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-gray-900 text-white rounded-full flex items-center justify-center flex-shrink-0 font-semibold">3</div>
+          <div>
+            <h3 class="font-semibold text-gray-900">Ship It Back</h3>
+            <p class="text-gray-600 text-sm">Use the prepaid shipping label we provide to send back your items.</p>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <div class="w-8 h-8 bg-gray-900 text-white rounded-full flex items-center justify-center flex-shrink-0 font-semibold">4</div>
+          <div>
+            <h3 class="font-semibold text-gray-900">Get Your Refund</h3>
+            <p class="text-gray-600 text-sm">Once we receive your return, we'll process your refund within 5-7 business days.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 bg-gray-50 rounded-xl">
+        <h3 class="font-semibold text-gray-900 mb-2">Questions?</h3>
+        <p class="text-gray-600 text-sm">
+          If you need help with a return, please <a href="/contact" class="text-gray-900 underline">contact our support team</a>.
+        </p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

@@ -26,7 +26,6 @@ if (!slug) {
 
 const db = getDb(Astro.locals.runtime.env.DB);
 
-// Get product
 const [product] = await db
   .select()
   .from(products)
@@ -37,14 +36,12 @@ if (!product) {
   return Astro.redirect('/products');
 }
 
-// Get images
 const images = await db
   .select()
   .from(productImages)
   .where(eq(productImages.productId, product.id))
   .orderBy(productImages.sortOrder);
 
-// Get variants
 const variants = await db
   .select()
   .from(productVariants)
@@ -53,7 +50,6 @@ const variants = await db
     eq(productVariants.isActive, true)
   ));
 
-// Get category
 let category = null;
 if (product.categoryId) {
   const [cat] = await db
@@ -64,7 +60,6 @@ if (product.categoryId) {
   category = cat || null;
 }
 
-// Get reviews
 const productReviews = await db
   .select({
     id: reviews.id,
@@ -84,12 +79,10 @@ const productReviews = await db
   .orderBy(desc(reviews.createdAt))
   .limit(10);
 
-// Calculate review stats
 const avgRating = productReviews.length > 0
   ? productReviews.reduce((sum, r) => sum + r.rating, 0) / productReviews.length
   : 0;
 
-// Get related products
 const relatedProducts = category
   ? await db
       .select({
@@ -143,7 +136,7 @@ const breadcrumbItems = [
 if (category) {
   breadcrumbItems.push({
     label: category.name,
-    href: `/products/category/${category.slug}`,
+    href: `/categories/${category.slug}`,
   });
 }
 breadcrumbItems.push({ label: product.name });
@@ -163,206 +156,317 @@ breadcrumbItems.push({ label: product.name });
     sku: product.sku || undefined,
   }}
 >
-  <div class="container-custom py-8">
-    <Breadcrumb items={breadcrumbItems} />
-
-    <div class="grid lg:grid-cols-2 gap-12">
-      <!-- Gallery -->
-      <div>
-        <ProductGallery
-          images={images.map(img => ({ url: img.url, alt: img.alt || product.name }))}
-          client:load
-        />
+  <div class="min-h-screen bg-gray-50">
+    <div class="bg-white border-b border-gray-100">
+      <div class="container-custom py-4">
+        <Breadcrumb items={breadcrumbItems} />
       </div>
+    </div>
 
-      <!-- Product Info -->
-      <div>
-        {category && (
-          <a href={`/products/category/${category.slug}`} class="text-sm text-primary-600 hover:underline">
-            {category.name}
-          </a>
-        )}
-
-        <h1 class="text-3xl font-bold mt-2">{product.name}</h1>
-
-        <!-- Rating -->
-        {productReviews.length > 0 && (
-          <div class="flex items-center gap-2 mt-3">
-            <StarRating rating={Math.round(avgRating)} client:visible />
-            <span class="text-gray-500">
-              ({productReviews.length} {productReviews.length === 1 ? 'review' : 'reviews'})
-            </span>
-          </div>
-        )}
-
-        <!-- Price -->
-        <div class="mt-4 flex items-center gap-3">
-          <span class="text-3xl font-bold">{formatPrice(product.price)}</span>
+    <div class="container-custom py-10">
+      <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+        <div class="lg:sticky lg:top-24">
           {hasDiscount && (
-            <>
-              <span class="text-xl text-gray-500 line-through">
-                {formatPrice(product.compareAtPrice!)}
+            <div class="absolute top-4 left-4 z-10">
+              <span class="px-4 py-2 bg-rose-500 text-white text-sm font-bold rounded-full shadow-lg">
+                -{discountPercent}% OFF
               </span>
-              <span class="badge-danger">-{discountPercent}%</span>
-            </>
-          )}
-        </div>
-
-        <!-- Short Description -->
-        {product.shortDescription && (
-          <p class="mt-4 text-gray-600">{product.shortDescription}</p>
-        )}
-
-        <!-- Stock Status -->
-        <div class="mt-4">
-          {product.trackQuantity ? (
-            product.quantity > 0 ? (
-              <span class="text-green-600 flex items-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-                In Stock ({product.quantity} available)
-              </span>
-            ) : (
-              <span class="text-red-600">Out of Stock</span>
-            )
-          ) : (
-            <span class="text-green-600 flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-              </svg>
-              In Stock
-            </span>
-          )}
-        </div>
-
-        <!-- Variants -->
-        {variants.length > 0 && (
-          <div class="mt-6">
-            <p class="font-medium mb-2">Options</p>
-            <div class="flex flex-wrap gap-2">
-              {variants.map((variant) => (
-                <button class="px-4 py-2 border rounded-lg hover:border-primary-600 transition-colors">
-                  {variant.name}
-                  {variant.price && variant.price !== product.price && (
-                    <span class="text-sm text-gray-500 ml-1">
-                      (+{formatPrice(variant.price - product.price)})
-                    </span>
-                  )}
-                </button>
-              ))}
             </div>
-          </div>
-        )}
-
-        <!-- Actions -->
-        <div class="mt-8 flex gap-4">
-          <div class="flex-1">
-            <AddToCart
-              productId={product.id}
-              productName={product.name}
-              price={product.price}
-              image={images[0]?.url}
+          )}
+          <div class="bg-white rounded-3xl overflow-hidden shadow-sm border border-gray-100 relative">
+            <ProductGallery
+              images={images.map(img => ({ url: img.url, alt: img.alt || product.name }))}
               client:load
             />
           </div>
-          <WishlistButton productId={product.id} client:load />
         </div>
 
-        <!-- Product Details -->
-        {product.description && (
-          <div class="mt-8">
-            <h2 class="font-semibold text-lg mb-3">Description</h2>
-            <div class="prose prose-gray">
-              <p>{product.description}</p>
+        <div>
+          {category && (
+            <a
+              href={`/categories/${category.slug}`}
+              class="inline-flex items-center gap-2 px-3 py-1.5 bg-gray-100 text-gray-600 text-sm font-medium rounded-full hover:bg-yellow-100 hover:text-yellow-700 transition-colors"
+            >
+              {category.name}
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+              </svg>
+            </a>
+          )}
+
+          <h1 class="text-3xl lg:text-4xl font-bold text-gray-900 mt-4 leading-tight">{product.name}</h1>
+
+          {productReviews.length > 0 && (
+            <div class="flex items-center gap-3 mt-4">
+              <div class="flex items-center gap-1">
+                <StarRating rating={Math.round(avgRating)} client:visible />
+              </div>
+              <span class="text-gray-400">|</span>
+              <a href="#reviews" class="text-gray-600 hover:text-gray-900 transition-colors">
+                {productReviews.length} {productReviews.length === 1 ? 'Review' : 'Reviews'}
+              </a>
+            </div>
+          )}
+
+          <div class="mt-6 flex items-baseline gap-4">
+            <span class="text-4xl font-bold text-gray-900">{formatPrice(product.price)}</span>
+            {hasDiscount && (
+              <span class="text-xl text-gray-400 line-through">
+                {formatPrice(product.compareAtPrice!)}
+              </span>
+            )}
+          </div>
+
+          {product.shortDescription && (
+            <p class="mt-6 text-gray-600 text-lg leading-relaxed">{product.shortDescription}</p>
+          )}
+
+          <div class="mt-6 p-4 bg-gray-50 rounded-2xl">
+            {product.trackQuantity ? (
+              product.quantity > 0 ? (
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                    <svg class="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="font-semibold text-green-700">In Stock</p>
+                    <p class="text-sm text-gray-500">{product.quantity} units available</p>
+                  </div>
+                </div>
+              ) : (
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="font-semibold text-red-700">Out of Stock</p>
+                    <p class="text-sm text-gray-500">Currently unavailable</p>
+                  </div>
+                </div>
+              )
+            ) : (
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                  <svg class="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="font-semibold text-green-700">In Stock</p>
+                  <p class="text-sm text-gray-500">Ready to ship</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {variants.length > 0 && (
+            <div class="mt-8">
+              <p class="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-3">Options</p>
+              <div class="flex flex-wrap gap-3">
+                {variants.map((variant) => (
+                  <button class="px-5 py-3 border-2 border-gray-200 rounded-xl hover:border-yellow-400 hover:bg-yellow-50 transition-all font-medium text-gray-700">
+                    {variant.name}
+                    {variant.price && variant.price !== product.price && (
+                      <span class="text-sm text-gray-400 ml-2">
+                        (+{formatPrice(variant.price - product.price)})
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div class="mt-8 flex gap-4">
+            <div class="flex-1">
+              <AddToCart
+                productId={product.id}
+                productName={product.name}
+                price={product.price}
+                image={images[0]?.url}
+                client:load
+              />
+            </div>
+            <WishlistButton productId={product.id} client:load />
+          </div>
+
+          <div class="mt-8 grid grid-cols-3 gap-4">
+            <div class="flex flex-col items-center p-4 bg-white rounded-xl border border-gray-100">
+              <svg class="w-6 h-6 text-gray-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 0 1-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 0 0-3.213-9.193 2.056 2.056 0 0 0-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 0 0-10.026 0 1.106 1.106 0 0 0-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
+              </svg>
+              <span class="text-xs text-gray-500 text-center">Free Shipping</span>
+            </div>
+            <div class="flex flex-col items-center p-4 bg-white rounded-xl border border-gray-100">
+              <svg class="w-6 h-6 text-gray-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+              </svg>
+              <span class="text-xs text-gray-500 text-center">Secure Payment</span>
+            </div>
+            <div class="flex flex-col items-center p-4 bg-white rounded-xl border border-gray-100">
+              <svg class="w-6 h-6 text-gray-600 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span class="text-xs text-gray-500 text-center">Easy Returns</span>
             </div>
           </div>
-        )}
 
-        <!-- Specifications -->
-        <div class="mt-8">
-          <h2 class="font-semibold text-lg mb-3">Details</h2>
-          <dl class="grid grid-cols-2 gap-4 text-sm">
-            {product.sku && (
-              <>
-                <dt class="text-gray-500">SKU</dt>
-                <dd>{product.sku}</dd>
-              </>
-            )}
-            {product.weight && (
-              <>
-                <dt class="text-gray-500">Weight</dt>
-                <dd>{product.weight} {product.weightUnit}</dd>
-              </>
-            )}
-            <dt class="text-gray-500">Type</dt>
-            <dd class="capitalize">{product.type}</dd>
-          </dl>
+          <div class="mt-10 space-y-6">
+            <details class="group bg-white rounded-2xl border border-gray-100 overflow-hidden" open>
+              <summary class="flex items-center justify-between p-5 cursor-pointer hover:bg-gray-50 transition-colors">
+                <span class="font-semibold text-gray-900">Description</span>
+                <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                </svg>
+              </summary>
+              <div class="px-5 pb-5 text-gray-600 leading-relaxed">
+                {product.description || product.shortDescription || 'No description available.'}
+              </div>
+            </details>
+
+            <details class="group bg-white rounded-2xl border border-gray-100 overflow-hidden">
+              <summary class="flex items-center justify-between p-5 cursor-pointer hover:bg-gray-50 transition-colors">
+                <span class="font-semibold text-gray-900">Product Details</span>
+                <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                </svg>
+              </summary>
+              <div class="px-5 pb-5">
+                <dl class="divide-y divide-gray-100">
+                  {product.sku && (
+                    <div class="py-3 flex justify-between">
+                      <dt class="text-gray-500">SKU</dt>
+                      <dd class="font-medium text-gray-900">{product.sku}</dd>
+                    </div>
+                  )}
+                  {category && (
+                    <div class="py-3 flex justify-between">
+                      <dt class="text-gray-500">Category</dt>
+                      <dd class="font-medium text-gray-900">{category.name}</dd>
+                    </div>
+                  )}
+                  <div class="py-3 flex justify-between">
+                    <dt class="text-gray-500">Type</dt>
+                    <dd class="font-medium text-gray-900 capitalize">{product.type}</dd>
+                  </div>
+                  {product.weight && (
+                    <div class="py-3 flex justify-between">
+                      <dt class="text-gray-500">Weight</dt>
+                      <dd class="font-medium text-gray-900">{product.weight} {product.weightUnit}</dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
+            </details>
+
+            <details class="group bg-white rounded-2xl border border-gray-100 overflow-hidden">
+              <summary class="flex items-center justify-between p-5 cursor-pointer hover:bg-gray-50 transition-colors">
+                <span class="font-semibold text-gray-900">Shipping & Returns</span>
+                <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                </svg>
+              </summary>
+              <div class="px-5 pb-5 text-gray-600 space-y-3">
+                <p>Free standard shipping on orders over $50. Express shipping available at checkout.</p>
+                <p>30-day return policy. Items must be unused and in original packaging.</p>
+              </div>
+            </details>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Reviews Section -->
-    <section class="mt-16">
-      <h2 class="text-2xl font-bold mb-8">Customer Reviews</h2>
-
-      <div class="grid lg:grid-cols-3 gap-8">
-        <!-- Review Summary -->
-        <div class="card p-6">
-          <div class="text-center">
-            <div class="text-5xl font-bold">{avgRating.toFixed(1)}</div>
-            <div class="mt-2">
-              <StarRating rating={Math.round(avgRating)} size="lg" client:visible />
+    <section id="reviews" class="bg-white border-t border-gray-100 py-16">
+      <div class="container-custom">
+        <div class="flex items-center justify-between mb-10">
+          <h2 class="text-2xl lg:text-3xl font-bold text-gray-900">Customer Reviews</h2>
+          {productReviews.length > 0 && (
+            <div class="flex items-center gap-3">
+              <div class="text-3xl font-bold text-gray-900">{avgRating.toFixed(1)}</div>
+              <div>
+                <StarRating rating={Math.round(avgRating)} client:visible />
+                <p class="text-sm text-gray-500">{productReviews.length} reviews</p>
+              </div>
             </div>
-            <p class="text-gray-500 mt-2">
-              Based on {productReviews.length} {productReviews.length === 1 ? 'review' : 'reviews'}
-            </p>
+          )}
+        </div>
+
+        <div class="grid lg:grid-cols-3 gap-8">
+          <div class="lg:col-span-1">
+            <div class="bg-gray-50 rounded-2xl p-6 sticky top-24">
+              <h3 class="font-semibold text-gray-900 mb-4">Write a Review</h3>
+              <ReviewForm productId={product.id} client:load />
+            </div>
+          </div>
+
+          <div class="lg:col-span-2">
+            {productReviews.length > 0 ? (
+              <div class="space-y-6">
+                {productReviews.map((review) => (
+                  <div class="bg-gray-50 rounded-2xl p-6">
+                    <div class="flex items-start justify-between mb-3">
+                      <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center text-gray-600 font-semibold">
+                          {review.userName?.charAt(0).toUpperCase() || 'U'}
+                        </div>
+                        <div>
+                          <p class="font-medium text-gray-900">{review.userName}</p>
+                          <p class="text-sm text-gray-500">{new Date(review.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
+                        </div>
+                      </div>
+                      {review.isVerified && (
+                        <span class="flex items-center gap-1 px-2 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">
+                          <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                          Verified
+                        </span>
+                      )}
+                    </div>
+                    <StarRating rating={review.rating} size="sm" client:visible />
+                    {review.title && (
+                      <h4 class="font-semibold text-gray-900 mt-3">{review.title}</h4>
+                    )}
+                    {review.content && (
+                      <p class="text-gray-600 mt-2">{review.content}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="text-center py-16 bg-gray-50 rounded-2xl">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <svg class="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
+                  </svg>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-900 mb-2">No reviews yet</h3>
+                <p class="text-gray-500">Be the first to review this product!</p>
+              </div>
+            )}
           </div>
         </div>
-
-        <!-- Write Review -->
-        <div class="card p-6 lg:col-span-2">
-          <h3 class="font-semibold text-lg mb-4">Write a Review</h3>
-          <ReviewForm productId={product.id} client:load />
-        </div>
       </div>
-
-      <!-- Reviews List -->
-      {productReviews.length > 0 && (
-        <div class="mt-8 space-y-6">
-          {productReviews.map((review) => (
-            <div class="card p-6">
-              <div class="flex items-start justify-between">
-                <div>
-                  <StarRating rating={review.rating} size="sm" client:visible />
-                  {review.title && (
-                    <h4 class="font-medium mt-2">{review.title}</h4>
-                  )}
-                </div>
-                {review.isVerified && (
-                  <span class="badge-success">Verified Purchase</span>
-                )}
-              </div>
-              {review.content && (
-                <p class="text-gray-600 mt-3">{review.content}</p>
-              )}
-              <div class="mt-4 text-sm text-gray-500">
-                <span>{review.userName}</span>
-                <span class="mx-2">•</span>
-                <span>{new Date(review.createdAt).toLocaleDateString()}</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </section>
 
-    <!-- Related Products -->
     {relatedWithImages.length > 0 && (
-      <section class="mt-16">
-        <h2 class="text-2xl font-bold mb-8">Related Products</h2>
+      <section class="container-custom py-16">
+        <div class="flex items-center justify-between mb-10">
+          <h2 class="text-2xl lg:text-3xl font-bold text-gray-900">You May Also Like</h2>
+          <a href={`/categories/${category?.slug}`} class="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium transition-colors">
+            View all
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+            </svg>
+          </a>
+        </div>
         <ProductGrid products={relatedWithImages} />
       </section>
     )}
   </div>
 </BaseLayout>
+

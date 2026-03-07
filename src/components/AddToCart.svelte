@@ -2,16 +2,20 @@
   import { cart } from '@/lib/stores/cart';
   import { toast } from '@/lib/stores/toast';
 
-  export let productId: string;
-  export let productName: string;
-  export let price: number;
-  export let variantId: string | undefined = undefined;
-  export let image: string | undefined = undefined;
-  export let options: Record<string, string> | undefined = undefined;
-  export let compact: boolean = false;
-  export let quantity: number = 1;
+  interface Props {
+    productId: string;
+    productName: string;
+    price: number;
+    variantId?: string;
+    image?: string;
+    options?: Record<string, string>;
+    compact?: boolean;
+    quantity?: number;
+  }
 
-  let loading = false;
+  let { productId, productName, price, variantId, image, options, compact = false, quantity = 1 }: Props = $props();
+
+  let loading = $state(false);
 
   async function handleAddToCart() {
     loading = true;
@@ -41,25 +45,32 @@
   <button
     onclick={handleAddToCart}
     disabled={loading}
-    class="btn-primary w-full"
+    class="w-full py-3 px-5 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
   >
     {#if loading}
-      <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
+      <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+      <span>Adding...</span>
+    {:else}
+      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+      </svg>
+      <span>Add to Cart</span>
     {/if}
-    Add to Cart
   </button>
 {:else}
   <button
     onclick={handleAddToCart}
     disabled={loading}
-    class="btn-primary btn-lg w-full"
+    class="group w-full py-4 px-6 bg-gray-900 text-white font-bold text-base rounded-2xl hover:bg-gray-800 hover:shadow-lg hover:shadow-gray-900/30 active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
   >
     {#if loading}
-      <span class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></span>
+      <span class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+      <span>Adding to Cart...</span>
+    {:else}
+      <svg class="w-5 h-5 transition-transform group-hover:scale-110" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+      </svg>
+      <span>Add to Cart</span>
     {/if}
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5 mr-2">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
-    </svg>
-    Add to Cart
   </button>
 {/if}

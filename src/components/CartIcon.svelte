@@ -2,27 +2,23 @@
   import { onMount } from 'svelte';
   import { cart, cartItemCount } from '@/lib/stores/cart';
 
-  let count = 0;
-  let isDrawerOpen = false;
+  let count = $state(0);
 
-  cartItemCount.subscribe((value) => {
-    count = value;
+  $effect(() => {
+    const unsubscribe = cartItemCount.subscribe((value) => {
+      count = value;
+    });
+    return unsubscribe;
   });
 
   onMount(() => {
     cart.load();
   });
-
-  function openDrawer() {
-    isDrawerOpen = true;
-    document.body.style.overflow = 'hidden';
-    window.dispatchEvent(new CustomEvent('open-cart-drawer'));
-  }
 </script>
 
-<button
-  onclick={openDrawer}
-  class="relative p-2 text-gray-600 hover:text-primary-600 hover:bg-gray-100 rounded-lg transition-colors"
+<a
+  href="/cart"
+  class="group relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
   title="Cart"
 >
   <svg
@@ -31,7 +27,7 @@
     viewBox="0 0 24 24"
     stroke-width="1.5"
     stroke="currentColor"
-    class="w-6 h-6"
+    class="w-5 h-5 text-gray-600 group-hover:text-gray-900 transition-colors"
   >
     <path
       stroke-linecap="round"
@@ -41,9 +37,10 @@
   </svg>
   {#if count > 0}
     <span
-      class="absolute -top-1 -right-1 w-5 h-5 bg-primary-600 text-white text-xs font-medium rounded-full flex items-center justify-center"
+      class="absolute -top-0.5 -right-0.5 min-w-5 h-5 px-1.5 bg-gray-900 text-white text-xs font-bold rounded-full flex items-center justify-center"
+      data-cart-count
     >
       {count > 99 ? '99+' : count}
     </span>
   {/if}
-</button>
+</a>

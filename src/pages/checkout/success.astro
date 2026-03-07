@@ -36,80 +36,128 @@ const formatPrice = (amount: number) => {
 ---
 
 <BaseLayout title="Order Confirmed">
-  <div class="container-custom py-16">
-    <div class="max-w-2xl mx-auto text-center">
+  <div class="min-h-screen bg-gray-50/50">
+    <!-- Hero Header -->
+    <div class="bg-linear-to-br from-gray-900 via-gray-800 to-black text-white">
+      <div class="container-custom py-12 lg:py-16 text-center">
+        {order ? (
+          <>
+            <div class="relative inline-flex mb-6">
+              <div class="absolute inset-0 bg-white/20 rounded-full blur-xl animate-pulse"></div>
+              <div class="relative w-20 h-20 bg-white/10 backdrop-blur rounded-full flex items-center justify-center ring-4 ring-white/20">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+            </div>
+            <h1 class="text-3xl lg:text-4xl font-bold mb-3">Thank You for Your Order!</h1>
+            <p class="text-gray-400 text-lg max-w-md mx-auto">Your order has been confirmed and is being processed. We'll notify you when it ships.</p>
+          </>
+        ) : (
+          <>
+            <div class="w-20 h-20 bg-white/10 backdrop-blur rounded-full flex items-center justify-center mx-auto mb-6">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+              </svg>
+            </div>
+            <h1 class="text-3xl lg:text-4xl font-bold mb-3">Order Not Found</h1>
+            <p class="text-gray-400 text-lg">We couldn't find your order. Please check your email for confirmation.</p>
+          </>
+        )}
+      </div>
+    </div>
+
+    <div class="container-custom py-10">
       {order ? (
-        <>
-          <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
-          </div>
-
-          <h1 class="text-3xl font-bold mb-4">Thank You for Your Order!</h1>
-          <p class="text-gray-600 mb-8">
-            Your order has been confirmed and is being processed.
-          </p>
-
-          <div class="card p-6 text-left">
-            <div class="flex justify-between items-start mb-6">
-              <div>
-                <p class="text-sm text-gray-500">Order Number</p>
-                <p class="font-mono font-semibold">{order.orderNumber}</p>
+        <div class="max-w-2xl mx-auto">
+          <!-- Order Card -->
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <!-- Order Header -->
+            <div class="p-6 border-b border-gray-100 bg-gray-50/50">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <p class="text-sm text-gray-500 mb-1">Order Number</p>
+                  <p class="font-mono text-lg font-semibold text-gray-900">{order.orderNumber}</p>
+                </div>
+                <span class="inline-flex items-center gap-2 px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-full capitalize">
+                  <span class="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+                  {order.status}
+                </span>
               </div>
-              <span class="badge-success capitalize">{order.status}</span>
             </div>
 
-            <h2 class="font-semibold mb-4">Order Items</h2>
-            <div class="space-y-3">
-              {items.map((item) => (
-                <div class="flex justify-between">
-                  <span>
-                    {item.name} <span class="text-gray-500">x{item.quantity}</span>
-                  </span>
-                  <span>{formatPrice(item.total)}</span>
-                </div>
-              ))}
-            </div>
-
-            <hr class="my-4" />
-
-            <div class="space-y-2">
-              <div class="flex justify-between">
-                <span class="text-gray-500">Subtotal</span>
-                <span>{formatPrice(order.subtotal)}</span>
+            <!-- Order Items -->
+            <div class="p-6">
+              <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                </svg>
+                Order Items
+              </h2>
+              <div class="space-y-4">
+                {items.map((item) => (
+                  <div class="flex items-center justify-between p-4 bg-gray-50 rounded-xl">
+                    <div class="flex items-center gap-3">
+                      <div class="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                        </svg>
+                      </div>
+                      <div>
+                        <p class="font-medium text-gray-900">{item.name}</p>
+                        <p class="text-sm text-gray-500">Qty: {item.quantity}</p>
+                      </div>
+                    </div>
+                    <span class="font-semibold text-gray-900">{formatPrice(item.total)}</span>
+                  </div>
+                ))}
               </div>
-              {order.shipping > 0 && (
-                <div class="flex justify-between">
-                  <span class="text-gray-500">Shipping</span>
-                  <span>{formatPrice(order.shipping)}</span>
+
+              <!-- Price Summary -->
+              <div class="mt-6 pt-6 border-t border-gray-100 space-y-3">
+                <div class="flex justify-between text-sm">
+                  <span class="text-gray-500">Subtotal</span>
+                  <span class="text-gray-900">{formatPrice(order.subtotal)}</span>
                 </div>
-              )}
-              {order.tax > 0 && (
-                <div class="flex justify-between">
-                  <span class="text-gray-500">Tax</span>
-                  <span>{formatPrice(order.tax)}</span>
+                {order.shipping > 0 && (
+                  <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Shipping</span>
+                    <span class="text-gray-900">{formatPrice(order.shipping)}</span>
+                  </div>
+                )}
+                {order.tax > 0 && (
+                  <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Tax</span>
+                    <span class="text-gray-900">{formatPrice(order.tax)}</span>
+                  </div>
+                )}
+                {order.discount > 0 && (
+                  <div class="flex justify-between text-sm">
+                    <span class="text-gray-500">Discount</span>
+                    <span class="text-green-600">-{formatPrice(order.discount)}</span>
+                  </div>
+                )}
+              </div>
+
+              <div class="mt-4 pt-4 border-t border-gray-200">
+                <div class="flex justify-between items-center">
+                  <span class="text-lg font-semibold text-gray-900">Total</span>
+                  <span class="text-2xl font-bold text-gray-900">{formatPrice(order.total)}</span>
                 </div>
-              )}
-              {order.discount > 0 && (
-                <div class="flex justify-between text-green-600">
-                  <span>Discount</span>
-                  <span>-{formatPrice(order.discount)}</span>
-                </div>
-              )}
+              </div>
             </div>
 
-            <hr class="my-4" />
-
-            <div class="flex justify-between font-semibold text-lg">
-              <span>Total</span>
-              <span>{formatPrice(order.total)}</span>
-            </div>
-
+            <!-- Shipping Address -->
             {order.shippingAddress && (
-              <div class="mt-6 pt-6 border-t">
-                <h3 class="font-semibold mb-2">Shipping Address</h3>
-                <p class="text-gray-600">
+              <div class="p-6 bg-gray-50/50 border-t border-gray-100">
+                <h3 class="text-sm font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+                  </svg>
+                  Shipping Address
+                </h3>
+                <p class="text-gray-600 text-sm leading-relaxed">
                   {order.shippingAddress.firstName} {order.shippingAddress.lastName}<br />
                   {order.shippingAddress.address1}<br />
                   {order.shippingAddress.address2 && <>{order.shippingAddress.address2}<br /></>}
@@ -120,23 +168,45 @@ const formatPrice = (amount: number) => {
             )}
           </div>
 
-          <div class="mt-8 flex gap-4 justify-center">
-            <a href="/account/orders" class="btn-primary">View Orders</a>
-            <a href="/products" class="btn-secondary">Continue Shopping</a>
+          <!-- Action Buttons -->
+          <div class="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
+            <a href="/account/orders" class="flex items-center justify-center gap-2 px-8 py-4 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-all shadow-lg shadow-black/20">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+              </svg>
+              View Orders
+            </a>
+            <a href="/products" class="flex items-center justify-center gap-2 px-8 py-4 bg-white text-gray-900 font-semibold rounded-xl border border-gray-200 hover:bg-gray-50 transition-all">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007ZM8.625 10.5a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm7.5 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+              </svg>
+              Continue Shopping
+            </a>
           </div>
 
-          <p class="mt-6 text-sm text-gray-500">
-            A confirmation email has been sent to {order.email}
+          <!-- Email Notification -->
+          <p class="mt-8 text-center text-sm text-gray-500 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+            </svg>
+            A confirmation email has been sent to <span class="font-medium text-gray-700">{order.email}</span>
           </p>
-        </>
+        </div>
       ) : (
-        <>
-          <h1 class="text-3xl font-bold mb-4">Order Not Found</h1>
-          <p class="text-gray-600 mb-8">
-            We couldn't find your order. Please check your email for confirmation.
-          </p>
-          <a href="/products" class="btn-primary">Continue Shopping</a>
-        </>
+        <div class="max-w-md mx-auto text-center">
+          <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10">
+            <div class="w-20 h-20 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+              </svg>
+            </div>
+            <h2 class="text-xl font-semibold text-gray-900 mb-3">Can't find your order?</h2>
+            <p class="text-gray-500 mb-8">Check your email for the order confirmation, or contact our support team for help.</p>
+            <a href="/products" class="inline-flex items-center gap-2 px-8 py-4 bg-gray-900 text-white font-semibold rounded-xl hover:bg-gray-800 transition-all shadow-lg shadow-black/20">
+              Continue Shopping
+            </a>
+          </div>
+        </div>
       )}
     </div>
   </div>

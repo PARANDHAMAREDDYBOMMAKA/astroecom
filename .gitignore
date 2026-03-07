@@ -1,5 +1,6 @@
 # build output
 dist/
+
 # generated types
 .astro/
 
@@ -12,13 +13,33 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-
 # environment variables
 .env
-.env.production
+.env.*
+!.env.example
 
-# macOS-specific files
+# macOS
 .DS_Store
 
-# jetbrains setting folder
+# Windows
+Thumbs.db
+
+# IDE
 .idea/
+.vscode/
+*.swp
+*.swo
+
+# Wrangler / Cloudflare
+.wrangler/
+.dev.vars
+
+# Local database
+*.sqlite
+*.db
+
+# TypeScript
+*.tsbuildinfo
+
+# Test coverage
+coverage/
